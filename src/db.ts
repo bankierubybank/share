@@ -377,10 +377,16 @@ export async function getMember(db: D1Database, gid: string, mid: string): Promi
 }
 
 /** Whether `mid`'s sign-in email is theirs: linked AND that person has opened the trip (v0.10). */
-export async function emailLocked(db: D1Database, gid: string, mid: string): Promise<{ name: string; email: string | null; locked: boolean } | null> {
-  const r = await db.prepare("SELECT name, email, seen_at FROM members WHERE id = ? AND group_id = ?").bind(mid, gid)
-    .first<{ name: string; email: string | null; seen_at: string | null }>();
-  return r ? { name: r.name, email: r.email, locked: r.email !== null && r.seen_at !== null } : null;
+export async function emailLocked(db: D1Database, gid: string, mid: string): Promise<{ name: string; email: string | null; promptpay: string | null; locked: boolean } | null> {
+  const r = await db.prepare("SELECT name, email, promptpay, seen_at FROM members WHERE id = ? AND group_id = ?").bind(mid, gid)
+    .first<{ name: string; email: string | null; promptpay: string | null; seen_at: string | null }>();
+  return r ? { name: r.name, email: r.email, promptpay: r.promptpay, locked: r.email !== null && r.seen_at !== null } : null;
+}
+
+/** First "added you" notice for this person in this trip (audit lead 4)? Records it either way. */
+export async function firstAddedNotice(db: D1Database, gid: string, identity: string): Promise<boolean> {
+  const r = await db.prepare("INSERT OR IGNORE INTO added_notices (group_id, identity) VALUES (?, ?)").bind(gid, identity).run();
+  return r.meta.changes === 1;
 }
 
 /** In use = on a live bill (payer or share) or in an active recurring template. Soft-deleted bills don't count. */

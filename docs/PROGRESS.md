@@ -1,11 +1,11 @@
 # Progress
 
-_Last updated: 2026-11-03_
+_Last updated: 2026-12-03_
 
-## Status: v0.12.1 (UI/UX review fixes) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 42333eb6)
+## Status: v0.12.2 (security audit fixes) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 8a90d08e)
 
-Local 2026-11-03 (0.12.1): unit 207, integration 218, system 36, security 122 (+2 prod-only), E2E 395 (+1 Chromium-only skip) on 4 browsers, rate limit 1 — green (mobile-safari re-run on its own after a mid-gate WebKit stall, ISSUES #61).
-Prod 2026-11-03 (42333eb6): system 36, security 115 (+9 local-only), E2E 178 (+18 local-only; Chromium + iPhone), rate limit — green except 2 Chromium timeouts in the full run (v11 offline edit, v12-ux 320 px); both re-run green against prod 4/4 each.
+Local 2026-12-03 (0.12.2): unit 207, integration 226, system 36, security 122 (+2 prod-only), E2E 394 (+2 skipped) on 4 browsers, rate limit 1 — green (Playwright browsers had to be reinstalled first).
+Prod 2026-12-03 (8a90d08e): system 36, security 115 (+9 local-only), E2E 179 (+18 local-only; Chromium + iPhone) — green except the favourites test (ISSUES #69, a pre-existing UI race: 1 failure in the full run, 1 of 4 in reruns).
 
 | Area | State |
 |------|-------|
@@ -178,6 +178,11 @@ Review leftovers (not picked): bill-dialog split chip scrolled out of view (4), 
 biggest bill (9), Settings as one long dialog (10), short laptop bill dialog (11), sort as an icon (12),
 "group" vs "trip" wording (14), names instead of emails in history (15), bell label (16), avatar colours (17),
 confirm on the join page (18), empty-trip double message (19), year in bill dates (20), notifications help (21).
+
+## v0.12.2 status (security audit run 1)
+
+Audit: 0 confirmed (source-only), 11 leads. Leads 1–4 confirmed locally and fixed (ISSUES #64–#67); lead 5 not
+reproduced (#68). Leads 6–11 not looked at yet (#68). Report: `~/security-audit-skill/share/run-1/`.
 
 ## Next ideas (backlog)
 - Not picked yet: live FX rates, trip kitty (shared cash pot), copy trip, import Splitwise/KittySplit CSV, weekly

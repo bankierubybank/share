@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.12.2 — 2026-12-03
+
+Security audit (run 1, source-only) left 11 leads; leads 1–4 were confirmed with local tests, then fixed
+(`test/integration/audit-leads.test.ts`). Lead 5 (two unlinks at once) didn't reproduce on local D1.
+
+- **Merge / move can't take a shared trip's bills away from its people** (lead 1): refused with `409 others_linked`
+  while someone linked in the source trip isn't linked in the target. Before, a member could merge a shared trip
+  into a private one and delete that forever — the wipe the v0.10 bin was meant to prevent.
+- **Removing people** (lead 2): someone who has opened the trip can only remove themselves (`403 member_locked`;
+  others use Leave). Before, a member could bin a co-member's bills, remove them (which purges those binned bills
+  and receipts), and — now alone — delete the trip forever. People who haven't opened the trip work as before.
+- **PromptPay is theirs once they've joined** (lead 3): like the sign-in email (v0.10), only that person can change
+  it (`403 promptpay_locked`). A co-member re-pointing it would have redirected settle-up transfers.
+- **"Added you" push once per trip and person** (lead 4): toggling someone's email, or removing and re-adding
+  them, used to re-send it every time. New table `added_notices` (migration 0010).
+
 ## 0.12.1 — 2026-11-02
 
 UI/UX review (35 screens: phone, laptop, dark, Thai, 320 px). Owner picks: 1, 2, 3, 5, 6, 7, 8, 13.

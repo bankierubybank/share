@@ -11,10 +11,10 @@ Errors: `{ "error": { "code": string, "message": string } }`.
 |--------|------|
 | 400 | `bad_request` / `validation` |
 | 401 | `unauthorized` (no valid Access identity) |
-| 403 | `not_member` (you're not linked to anyone in this trip) / `claim_required` (pre-0.4 trip, nobody linked yet) / `email_locked` (0.10) |
+| 403 | `not_member` (you're not linked to anyone in this trip) / `claim_required` (pre-0.4 trip, nobody linked yet) / `email_locked` (0.10) / `promptpay_locked`, `member_locked` (0.12.2) |
 | 404 | `not_found` / `push_off` (0.11, notifications not configured) |
 | 405 | `method_not_allowed` |
-| 409 | `conflict` (limits, duplicates, member in use) / `archived` (write to archived group) / `last_link` / `missing_members` (move/merge) / `others_linked` (0.10, delete forever) / `limit` (0.11, categories; 0.12, favourites) / `stale` (0.11, `ifUpdatedAt`) / `unsettled` (0.12, leave; body has `net`) |
+| 409 | `conflict` (limits, duplicates, member in use) / `archived` (write to archived group) / `last_link` / `missing_members` (move/merge) / `others_linked` (0.10, delete forever; 0.12.2, move/merge) / `limit` (0.11, categories; 0.12, favourites) / `stale` (0.11, `ifUpdatedAt`) / `unsettled` (0.12, leave; body has `net`) |
 | 410 | `trip_deleted` (0.10) — the trip is in the bin: every `/groups/:gid/**` route except `POST …/restore` and `DELETE /groups/:gid`; body has `deletedAt`. Non-members get `404` |
 | 413 | `payload_too_large` |
 | 415 | `unsupported_media_type` |
@@ -78,6 +78,8 @@ default `dev@example.com`). The group id is still unguessable, but no longer eno
 - Any member may set/clear other people's `email`. The trip's **last** link can't be cleared or deleted (`409 last_link`).
 - Move/merge: the other trip must also have you linked, else `404` (indistinguishable from "doesn't exist").
   People added by a move/merge get **no** email (a move must not grant access to the whole target trip).
+- (0.12.2) And every linked person of the source must be linked in the target too, else `409 others_linked`
+  (bills must not be taken away from people who can't follow them).
 - Read-only view links (`/api/view/:viewId`) stay an explicit, opt-in way to show a trip to non-members; no emails in them.
 - Activity: `member.email` (`{ name, set }`, never the address), `member.link` (`{ name }`).
 
@@ -137,7 +139,7 @@ Both join routes share the stricter link rate limit. Activity: `invite.create`, 
 | POST | `/api/groups/:gid/restore` | `{}` | (0.10) `{ group }` back from the bin (any of its people); `409` if not in the bin |
 | GET | `/api/me/deleted` | – | (0.10) `{ trips: [{ id, name, currency, deletedAt, purgeAt, alone }] }` my trips in the bin |
 | POST | `/api/groups/:gid/members` | `{ name, promptpay?, email? }` | `201 { member }` |
-| PATCH | `/api/groups/:gid/members/:mid` | `{ name?, promptpay?: string \| null, email?: string \| null }` | `{ member }`; email lowercased, unique per trip (409); 409 `last_link`; (0.10) `403 email_locked` when changing someone else's email after they've opened the trip |
+| PATCH | `/api/groups/:gid/members/:mid` | `{ name?, promptpay?: string \| null, email?: string \| null }` | `{ member }`; email lowercased, unique per trip (409); 409 `last_link`; (0.10) `403 email_locked` when changing someone else's email after they've opened the trip; (0.12.2) `403 promptpay_locked` likewise for their PromptPay |
 | DELETE | `/api/groups/:gid/members/:mid` | – | `204`; 409 if on a live bill or active recurring bill, or `last_link` |
 | POST | `/api/groups/:gid/bills` | Bill body + optional `clientRef` | `201 { bill }`; (0.9) `clientRef` = 8–64 of `[A-Za-z0-9_-]`, unique per trip: if a bill with that key exists (even deleted) → `200 { bill, replayed: true }` with the first bill, nothing added (offline queue retries) |
 | PUT | `/api/groups/:gid/bills/:bid` | Bill body + optional `ifUpdatedAt` | `{ bill }`; (0.11) with `ifUpdatedAt` ≠ the bill's `updatedAt` → `409 stale` (offline edits) |
@@ -202,7 +204,7 @@ Activity actions: `group.create|rename|currency|archive|unarchive|budget|dates|d
 ### Push notices (0.11, 0.12)
 Sent after the response to everyone else linked to the trip who turned notifications on: a new bill or payment
 (a payment to you reads "… paid you …"), a comment (0.12). When someone puts a sign-in email on a person (add or
-change), only that identity is told "… added you to this trip" (0.12; not when it's your own).
+change), only that identity is told "… added you to this trip" (0.12; not when it's your own; 0.12.2: once per trip and person).
 
 ### Settlement algorithm
 Greedy: sort creditors and debtors by |net| desc (tie → member id), match largest debtor with

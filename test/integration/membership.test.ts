@@ -151,13 +151,17 @@ describe("linking people", () => {
     });
     expect((await call("m@y.io", "POST", `/api/groups/${mine.gid}/bills/${bill.json.bill.id}/move`, { targetGroupId: theirs.gid, addMissingMembers: true })).status).toBe(404);
 
-    // Once M is linked in "Theirs" too, the move works and Sam is added without an email.
+    // Once M is linked in "Theirs" too: still refused while Sam (linked in Mine) isn't there (audit lead 1)…
     expect((await call("x@y.io", "PATCH", `/api/groups/${theirs.gid}/members/${theirs.byName.M.id}`, { email: "m@y.io" })).status).toBe(200);
+    const no = await call("m@y.io", "POST", `/api/groups/${mine.gid}/bills/${bill.json.bill.id}/move`, { targetGroupId: theirs.gid, addMissingMembers: true });
+    expect(no.json.error.code).toBe("others_linked");
+    // …then with Sam unlinked, the move works and Sam is added there without an email.
+    expect((await call("m@y.io", "PATCH", `/api/groups/${mine.gid}/members/${mine.byName.Sam.id}`, { email: null })).status).toBe(200);
     const mv = await call("m@y.io", "POST", `/api/groups/${mine.gid}/bills/${bill.json.bill.id}/move`, { targetGroupId: theirs.gid, addMissingMembers: true });
     expect(mv.status).toBe(200);
     const g = await call("x@y.io", "GET", `/api/groups/${theirs.gid}`);
     expect((g.json.members as M[]).find((m) => m.name === "Sam")?.email).toBeNull();
-    expect(await myTrips("sam@y.io")).toEqual([mine.gid]);
+    expect(await myTrips("sam@y.io")).toEqual([]);
   });
 
   it("read-only view snapshot has no emails", async () => {

@@ -23,7 +23,7 @@ export type AppEnv = { Bindings: Env; Variables: { identity: string | null } };
 export type GroupEnv = { Bindings: Env; Variables: { identity: string | null; group: db.Group; me: string | null } };
 type GCtx = Context<GroupEnv>;
 
-export const VERSION = "0.12.1";
+export const VERSION = "0.12.2";
 export const RECEIPT_MAX = 2 * 1024 * 1024;
 const PURGE_DAYS = 30;
 /** Days a deleted trip stays in the bin (v0.10). */
@@ -295,7 +295,7 @@ g.post("/members", async (c) => {
     return apiError(c, 409, "conflict", `at most ${LIMITS.membersPerGroup} members per group`);
   try {
     const member = await db.addMember(c.env.DB, gid, input.name!, input.promptpay ?? null, input.email ?? null, actor(c));
-    notifyAdded(c, member.email);
+    await notifyAdded(c, member.email);
     return c.json({ member }, 201);
   } catch (e) {
     if (isUnique(e)) return memberConflict(c, e);
@@ -307,18 +307,21 @@ g.patch("/members/:mid", async (c) => {
   const mid = c.req.param("mid");
   if (!ENTITY_ID_RE.test(mid)) return apiError(c, 404, "not_found", "member not found");
   const patch = parseMember(await readJson(c), false);
-  if (patch.email !== undefined && mid !== c.get("me")) {
+  if ((patch.email !== undefined || patch.promptpay !== undefined) && mid !== c.get("me")) {
     // Someone's sign-in email is theirs once they've opened the trip (v0.10): nobody else can move or drop it.
     const lock = await db.emailLocked(c.env.DB, gidOf(c), mid);
-    if (lock?.locked && patch.email !== lock.email)
+    if (lock?.locked && patch.email !== undefined && patch.email !== lock.email)
       return apiError(c, 403, "email_locked", `${lock.name} has already joined with that email; only they can change it`);
+    // Same for where they get paid (audit lead 3): a co-member re-pointing it would redirect settle-up transfers.
+    if (lock?.locked && patch.promptpay !== undefined && patch.promptpay !== lock.promptpay)
+      return apiError(c, 403, "promptpay_locked", `${lock.name} has joined this trip; only they can change their PromptPay`);
   }
   if (patch.email === null && (await wouldUnlinkLast(c, mid))) return lastLink(c);
   try {
     const before = patch.email === undefined ? undefined : (await db.getMember(c.env.DB, gidOf(c), mid))?.email;
     const member = await db.updateMember(c.env.DB, gidOf(c), mid, patch, actor(c));
     if (!member) return apiError(c, 404, "not_found", "member not found");
-    if (patch.email !== undefined && member.email !== before) notifyAdded(c, member.email);
+    if (patch.email !== undefined && member.email !== before) await notifyAdded(c, member.email);
     return c.json({ member });
   } catch (e) {
     if (isUnique(e)) return memberConflict(c, e);
@@ -346,6 +349,10 @@ g.delete("/members/:mid", async (c) => {
   const mid = c.req.param("mid");
   const gid = gidOf(c);
   if (!ENTITY_ID_RE.test(mid)) return apiError(c, 404, "not_found", "member not found");
+  // Someone who has opened the trip can only remove themselves (audit leads 2 and 4): removing them would purge
+  // their binned bills and could leave the remover alone to delete the trip forever. They use Leave.
+  if (mid !== c.get("me") && (await db.emailLocked(c.env.DB, gid, mid))?.locked)
+    return apiError(c, 403, "member_locked", "this person has joined the trip; only they can remove themselves (Leave)");
   if (await db.memberInUse(c.env.DB, gid, mid))
     return apiError(c, 409, "conflict", "member is used by bills or recurring bills; change those first");
   if (await wouldUnlinkLast(c, mid)) return lastLink(c);
@@ -524,9 +531,12 @@ function notifyOthers(c: GCtx, bill: db.Bill) {
   });
 }
 
-/** v0.12 (#7): someone put a sign-in email on a person here → that person hears about it (not when it's you). */
-function notifyAdded(c: GCtx, email: string | null | undefined) {
-  if (email && email !== c.get("identity")) pushInBackground(c, (_p, who) => ({ kind: "added", who }), email);
+/**
+ * v0.12 (#7): someone put a sign-in email on a person here → that person hears about it (not when it's you).
+ * Once per trip and person (audit lead 4): toggling the email or removing and re-adding them sends nothing more.
+ */
+async function notifyAdded(c: GCtx, email: string | null | undefined) {
+  if (email && email !== c.get("identity") && (await db.firstAddedNotice(c.env.DB, gidOf(c), email))) pushInBackground(c, (_p, who) => ({ kind: "added", who }), email);
 }
 
 api.route("/groups/:gid", g);

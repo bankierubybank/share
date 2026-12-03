@@ -827,7 +827,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
       snackbar(r.addedMembers.length ? t("bill.movedAdded", { names: r.addedMembers.join(", ") }) : t("bill.moved"));
       dialog.close("moved");
     } catch (e) {
-      formError.textContent = e instanceof ApiError ? e.message : t("bill.moveFailed");
+      formError.textContent = e instanceof ApiError ? (e.code === "others_linked" ? t("move.othersLinked") : e.message) : t("bill.moveFailed");
     }
   }
 

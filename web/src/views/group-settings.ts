@@ -227,7 +227,7 @@ export function settings({ gid, state: st, isView, refresh }: SettingsCtx) {
       snackbar(tn("merge.done", r.moved) + (r.addedMembers.length ? t("merge.added", { names: r.addedMembers.join(", ") }) : ""));
       refresh();
     } catch (e) {
-      snackbar(e instanceof Error ? e.message : t("merge.failed"));
+      snackbar(e instanceof ApiError && e.code === "others_linked" ? t("move.othersLinked") : e instanceof Error ? e.message : t("merge.failed"));
     }
   }
 

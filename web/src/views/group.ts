@@ -545,7 +545,8 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
         const code = e instanceof ApiError ? e.code : "";
         const f = /promptpay/i.test(msg) ? pp : code === "last_link" || /email/i.test(msg) ? email : name;
         f.error = true;
-        f.errorText = /promptpay/i.test(msg) ? t("member.promptpayError")
+        f.errorText = code === "promptpay_locked" ? t("member.promptpayLocked", { name: m?.name ?? "" })
+          : /promptpay/i.test(msg) ? t("member.promptpayError")
           : code === "last_link" ? t("member.lastLink")
           : code === "email_locked" ? t("member.emailLocked", { name: m?.name ?? "" })
           : /already linked/i.test(msg) ? t("member.emailTaken")
@@ -1069,7 +1070,9 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
                     await api.deleteMember(gid, m.id);
                     refresh();
                   } catch (e) {
-                    snackbar(e instanceof ApiError && e.code === "last_link" ? t("member.lastLink") : e instanceof Error ? e.message : t("member.removeFailed"));
+                    snackbar(e instanceof ApiError && e.code === "last_link" ? t("member.lastLink")
+                      : e instanceof ApiError && e.code === "member_locked" ? t("member.removeLocked", { name: m.name })
+                      : e instanceof Error ? e.message : t("member.removeFailed"));
                   }
                 },
               }, icon("person_remove")))))),

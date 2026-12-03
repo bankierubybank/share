@@ -202,8 +202,10 @@ batches far more (ISSUES #28). Rules:
   Move/merge check membership in both trips (404 otherwise). The last link can't be removed (no orphaned trips).
 - Members are equals (v0.10 limits on what one of them can do to the others): deleting a trip only bins it for
   30 days (any member restores; "forever" only when you're the only one linked); someone's sign-in email can't be
-  changed by others once they've opened the trip; comments are always by the caller. Still possible for any member:
-  removing a person who isn't on any bill (that cuts their access) — they're on bills in any real trip.
+  changed by others once they've opened the trip — nor (0.12.2) their PromptPay, nor can others remove them;
+  comments are always by the caller; move/merge only into a trip every linked
+  person of the source is in (`others_linked`). Still possible for any member: removing a person who hasn't opened
+  the trip and isn't on any live bill (their binned bills go with them). The "added you" push goes once per trip and person (`added_notices`).
 - Every member/bill lookup is scoped by `group_id` (no cross-group IDOR).
 - Headers: strict CSP (`'self'` only — fonts/icons self-hosted, no third parties), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`
   (group ids live in URLs), `X-Content-Type-Options: nosniff`, HSTS, Permissions-Policy. Set by the Worker on

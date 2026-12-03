@@ -289,7 +289,9 @@ describe("comments", () => {
     const byDave = (await call("POST", cPath(gid, bid), { body: "from dave" }, { "Cf-Access-Authenticated-User-Email": "dave@x.io" })).json.comment.id;
     const byAlice = (await postComment(gid, bid, "from alice")).json.comment.id;
     expect((await call("DELETE", `/api/groups/${gid}/members/${ids.Alice}`)).status).toBe(409);
-    expect((await call("DELETE", `/api/groups/${gid}/members/${ids.Dave}`)).status).toBe(204);
+    // Dave has opened the trip, so only he can remove himself (audit lead 2).
+    expect((await call("DELETE", `/api/groups/${gid}/members/${ids.Dave}`)).status).toBe(403);
+    expect((await call("DELETE", `/api/groups/${gid}/members/${ids.Dave}`, undefined, { "Cf-Access-Authenticated-User-Email": "dave@x.io" })).status).toBe(204);
     const list = (await call("GET", cPath(gid, bid))).json.comments as any[];
     expect(list).toHaveLength(2);
     expect(list.find((c) => c.id === byDave)).toMatchObject({ body: "from dave", authorMemberId: null });

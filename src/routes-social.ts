@@ -115,6 +115,11 @@ export function registerSocial(api: Hono<AppEnv>, g: Hono<GroupEnv>, { apiError,
     if (from.currency !== to.currency)
       return { error: apiError(c, 400, "validation", `currencies differ (${from.currency} vs ${to.currency}); move needs the same currency`) };
     const [fromMembers, toMembers] = await Promise.all([db.listMembers(c.env.DB, from.id), db.listMembers(c.env.DB, to.id)]);
+    // Taking bills away from people (audit lead 1): only into a trip every linked person of the source is in too,
+    // or a merge + delete-forever would wipe a shared trip that DELETE itself only bins.
+    const there = new Set(toMembers.map((m) => m.email).filter(Boolean));
+    if (fromMembers.some((m) => m.email && !there.has(m.email)))
+      return { error: apiError(c, 409, "others_linked", `other people in ${from.name} aren't in ${to.name}; add their emails there first`) };
     const needed = social.membersUsedBy(bills, fromMembers);
     const { map, missing } = matchMembersByName(needed, toMembers);
     if (missing.length && !addMissing)

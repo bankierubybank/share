@@ -364,6 +364,9 @@ export const en = {
   "bin.purged": "“{name}” deleted for good",
   "bin.tripDeleted": "This trip was deleted. Anyone in it can restore it for 30 days.",
   "member.emailLocked": "{name} has already joined with this email — only they can change it",
+  "member.promptpayLocked": "{name} has joined this trip — only they can change their PromptPay",
+  "member.removeLocked": "{name} has joined this trip — only they can remove themselves (Leave trip)",
+  "move.othersLinked": "Other people in that trip aren't in the target trip — add their emails there first",
   "act.groupDelete": "Deleted the trip",
   "act.groupRestore": "Restored the trip",
 
@@ -959,6 +962,9 @@ export const th: Record<keyof typeof en, string> = {
   "bin.purged": "ลบ “{name}” ถาวรแล้ว",
   "bin.tripDeleted": "ทริปนี้ถูกลบแล้ว ทุกคนในทริปกู้คืนได้ภายใน 30 วัน",
   "member.emailLocked": "{name} เข้าร่วมด้วยอีเมลนี้แล้ว — เจ้าตัวเท่านั้นที่เปลี่ยนได้",
+  "member.promptpayLocked": "{name} เข้าร่วมทริปนี้แล้ว — เจ้าตัวเท่านั้นที่เปลี่ยนพร้อมเพย์ได้",
+  "member.removeLocked": "{name} เข้าร่วมทริปนี้แล้ว — เจ้าตัวเท่านั้นที่ออกจากทริปเองได้ (ออกจากทริป)",
+  "move.othersLinked": "คนอื่นในทริปนั้นยังไม่ได้อยู่ในทริปปลายทาง — เพิ่มอีเมลของพวกเขาที่นั่นก่อน",
   "act.groupDelete": "ลบทริป",
   "act.groupRestore": "กู้คืนทริป",
 
