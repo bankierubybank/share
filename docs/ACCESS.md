@@ -27,5 +27,7 @@ get them past Access: they must match the app's "People" policy. Owner's choice:
 - Keep the policy narrow (*Emails* list) and add each new person there too. Safest; two steps per person.
 - Widen it (e.g. *Emails ending in* `@gmail.com`, or *Everyone* with the One-time PIN login method). Since v0.4 a
   signed-in stranger still sees no trips: trips open only for linked people, and joining needs a live invite link.
-  They can still use the app for themselves (create their own trips — D1 storage on your account), capped by the
-  per-identity rate limits. Prefer a domain or email list over *Everyone*.
+  They can still use the app for themselves (create their own trips — D1 and R2 storage on your account). The
+  per-identity rate limits slow that down but don't cap the total (no per-person trip or storage quota yet, ISSUES
+  #72), and they can link any email to a person in their own trips (ISSUES #73). Prefer a domain or email list over
+  *Everyone*.
