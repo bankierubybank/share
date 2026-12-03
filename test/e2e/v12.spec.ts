@@ -59,6 +59,35 @@ test("favourites: save a bill as one, add a new bill from it in one tap, remove 
   await expect(page.getByTestId("fav-chip").filter({ hasText: "Rent" })).toHaveCount(1);
 });
 
+test("a saved / removed favourite shows on the next Add bill at once, before the trip reloads (ISSUES #69)", async ({ page }) => {
+  await createGroup(page, `Fav2 ${uniq()}`, ["Ann", "Ben"]);
+  await addEqualBill(page, "Gym", "500", "Ann");
+  // Hold every trip reload back: the list must not wait for it (on prod it sometimes landed after Add bill opened).
+  await page.route("**/api/groups/*/full", async (route) => {
+    await new Promise((r) => setTimeout(r, 5000));
+    await route.fallback();
+  });
+  await page.getByTestId("bill-item").filter({ hasText: "Gym" }).first().click();
+  await expect(page.getByTestId("bill-dialog")).toHaveAttribute("data-ready", "1");
+  await page.locator("details.more summary").click();
+  await page.getByTestId("fav-save").click();
+  await expect(page.getByTestId("prompt-dialog")).toHaveAttribute("data-ready", "1");
+  await page.getByTestId("prompt-save").click();
+  await page.getByTestId("bill-cancel").click();
+  await expect(page.getByTestId("bill-dialog")).toHaveCount(0);
+
+  await openAddBill(page);
+  await expect(page.getByTestId("fav-chip").filter({ hasText: "Gym" })).toHaveCount(1, { timeout: 2000 });
+  await page.getByTestId("fav-chip").filter({ hasText: "Gym" }).getByRole("button", { name: /remove/i }).click();
+  await expect(page.getByTestId("fav-undo")).toHaveCount(1);
+  await page.getByTestId("bill-cancel").click();
+  await expect(page.getByTestId("bill-dialog")).toHaveCount(0);
+  await openAddBill(page);
+  await expect(page.getByTestId("bill-dialog")).toHaveAttribute("data-ready", "1");
+  await expect(page.getByTestId("fav-chips")).toHaveCount(0, { timeout: 2000 });
+  await page.unroute("**/api/groups/*/full");
+});
+
 test("leave trip: refused while I'm the only one linked or not settled; then gone from my trips", async ({ page }) => {
   const gid = await createGroup(page, `Leave ${uniq()}`, ["Ann", "Ben"]);
   await openSettings(page);

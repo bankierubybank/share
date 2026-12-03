@@ -46,7 +46,8 @@ export interface BillDialogOptions {
   /** A favourite was picked on a new bill: the caller opens a new bill from it (`templateBill`). */
   onTemplate?: (fav: BillTemplate) => void;
   /** Favourites were added or removed here (the caller reloads its list). */
-  onTemplatesChanged?: () => void;
+  /** A favourite was saved or removed: the page updates its list at once (ISSUES #69), then refreshes. */
+  onTemplatesChanged?: (change: { added?: BillTemplate; removed?: string }) => void;
   /** An already-scanned receipt (v0.12 multi-scan): prefill a new bill from it; the photo becomes its receipt. */
   scanned?: { scan: ReceiptScan; image: Blob };
 }
@@ -591,7 +592,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
       formError.textContent = e instanceof Error ? e.message : t("common.deleteFailed");
       return;
     }
-    opts.onTemplatesChanged?.();
+    opts.onTemplatesChanged?.({ removed: f.id });
     if (!f.bill) return chip.remove();
     const undo = h("md-assist-chip", { label: t("fav.undo", { name: f.name }), dataset: { testid: "fav-undo" }, onclick: async () => {
       clearTimeout(timer);
@@ -599,7 +600,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
       try {
         const { template } = await api.saveTemplate(gid, f.name, { ...rest, ...(fx ? { fx } : {}), ...(payers.length > 1 ? { payers } : { paidBy }) });
         undo.replaceWith(favChip(template));
-        opts.onTemplatesChanged?.();
+        opts.onTemplatesChanged?.({ added: template });
       } catch (e) {
         undo.remove();
         formError.textContent = e instanceof Error ? e.message : t("common.saveFailed");
@@ -614,9 +615,9 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
     const { date: _date, ...rest } = body;
     await promptDialog(t("fav.saveTitle"), t("fav.name"), body.description.slice(0, 40), async (name) => {
       try {
-        await api.saveTemplate(gid, name, rest);
+        const { template } = await api.saveTemplate(gid, name, rest);
         snackbar(t("fav.saved", { name }));
-        opts.onTemplatesChanged?.();
+        opts.onTemplatesChanged?.({ added: template });
         return null;
       } catch (e) {
         return e instanceof ApiError ? e.message : t("common.saveFailed");

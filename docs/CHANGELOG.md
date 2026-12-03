@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.3 — 2026-12-03
+
+- **Favourites show up at once** (ISSUES #69): after saving or removing a favourite, the next Add bill showed the
+  old list until the trip had reloaded from the server — on prod that reload sometimes landed after Add bill
+  opened (the favourites E2E was flaky there). The page now updates its list itself, then reloads. New E2E holds
+  the reload back 5 s to prove it (fails without the fix).
+
 ## 0.12.2 — 2026-12-03
 
 Security audit (run 1, source-only) left 11 leads; leads 1–4 were confirmed with local tests, then fixed

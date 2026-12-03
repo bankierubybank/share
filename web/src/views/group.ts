@@ -208,6 +208,13 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
     if ((await load()) && stillHere()) render();
   }
 
+  /** Favourites (ISSUES #69): the next Add bill must see a save/remove at once, not when the refresh lands. */
+  function templatesChanged({ added, removed }: { added?: BillTemplate; removed?: string }) {
+    const rest = (state.templates ?? []).filter((x) => x.id !== removed && x.id !== added?.id);
+    state.templates = added ? [...rest, added] : rest;
+    void refresh(); // newer load wins (loadSeq), so an older one in flight can't bring the old list back
+  }
+
   const memberName = (id: string) => state.members.find((m) => m.id === id)?.name ?? t("member.removed");
   const money = (n: number) => formatMoney(n, state.group.currency);
   const readOnly = () => isView || state.group.archived;
@@ -394,7 +401,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
   const billOpts = () => ({
     group: state.group, members: state.members, bills: state.bills, viewAs, subgroups: state.subgroups, categories: state.categories,
     onDeleted: undoable, onDuplicate: (b: Bill) => void duplicateBill(b), onSaving: track,
-    templates: state.templates ?? [], onTemplate: (f: BillTemplate) => void fromTemplate(f), onTemplatesChanged: () => void refresh(),
+    templates: state.templates ?? [], onTemplate: (f: BillTemplate) => void fromTemplate(f), onTemplatesChanged: templatesChanged,
   });
   const openBillDialog = async (o: Parameters<Awaited<ReturnType<typeof loadBillDialog>>["openBillDialog"]>[0]) =>
     (await loadBillDialog()).openBillDialog(o);
