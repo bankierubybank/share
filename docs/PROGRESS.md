@@ -2,10 +2,10 @@
 
 _Last updated: 2026-12-03_
 
-## Status: v0.12.2 (security audit fixes) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 8a90d08e)
+## Status: v0.12.3 (favourites race fix) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 3d6fecc8)
 
-Local 2026-12-03 (0.12.2): unit 207, integration 226, system 36, security 122 (+2 prod-only), E2E 394 (+2 skipped) on 4 browsers, rate limit 1 — green (Playwright browsers had to be reinstalled first).
-Prod 2026-12-03 (8a90d08e): system 36, security 115 (+9 local-only), E2E 179 (+18 local-only; Chromium + iPhone) — green except the favourites test (ISSUES #69, a pre-existing UI race: 1 failure in the full run, 1 of 4 in reruns).
+Local 2026-12-03 (0.12.3): unit 207, integration 226, system 36, security 122 (+2 prod-only), E2E 398 (+2 skipped) on 4 browsers, rate limit 1 — green.
+Prod 2026-12-03 (3d6fecc8): system 36, security 115 (+9 local-only), E2E 182 (+18 local-only; Chromium + iPhone), rate limit 1 — green (favourites test passes: ISSUES #69 fixed).
 
 | Area | State |
 |------|-------|
@@ -36,7 +36,10 @@ Prod 2026-12-03 (8a90d08e): system 36, security 115 (+9 local-only), E2E 179 (+1
   run `npm run test:prod` to confirm, then mark #9 closed.
 - Add the 3 Actions secrets + Settings from `docs/CI.md` (steps 3–5) — checked 2026-10-30: the repo has none yet, so
   `deploy` fails at its first Cloudflare step after each green `ci` (no harm, nothing deployed).
-- Checked 2026-10-30: the Worker has no secrets yet (`VAPID_PRIVATE_KEY` above still to do).
+- Checked 2026-10-30: the Worker has no secrets yet (`VAPID_PRIVATE_KEY` above still to do). Re-checked 2026-12-03:
+  the GitHub repo still has no Actions secrets.
+- Dependabot PRs waiting (2026-12-03): #1 Actions group, #3 vitest 4 → 5 (major: needs a local gate run),
+  #5 npm minor/patch group (11 updates). Not merged yet.
 ## v0.2 feature status (backlog picks)
 
 | # | Item | State |

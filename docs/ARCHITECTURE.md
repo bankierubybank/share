@@ -89,6 +89,8 @@ Worker "share"  (src/index.ts, Hono)    run_worker_first = ["/api/*"], placement
   per trip: favourite bills; `template` = bill body without a date, re-validated whenever listed
 - `push_subscriptions(endpoint PK, identity, p256dh, auth, lang, created_at)` (0008): per device, ≤ 10 per identity;
   not trip-scoped (an identity's devices get notices from every trip it's linked to)
+- `added_notices(group_id FK cascade, identity)` PK `(group_id, identity)` (0010): the "added you" push already went
+  to that identity for that trip (sent once, `INSERT OR IGNORE`); not in backups (a restore at worst re-sends one notice)
 
 Shares and payers are stored resolved (cents per member), so the summary is a simple aggregation; `split_json`
 keeps the user's input (weights / percents / items) for editing. Writes of a bill + its children + activity

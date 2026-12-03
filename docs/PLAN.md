@@ -29,6 +29,7 @@ Rules that worked:
 | v0.4 (2026-10-27) | membership (auth = Opus tier, kept inline): identity, migration 0004, gating, claim, UI, all test suites | — (auth change, not dispatched) | (prod E2E) home re-render wiped a half-typed form when "my trips" arrived |
 | v0.5–v0.10 (2026-10-27…29) | perf, invites, rate limits, UI review, overview, PWA, budgets, offline, review fixes | not logged per round | see CHANGELOG / ISSUES #32–#51 (most found by the E2E and prod runs) |
 | v0.11 (2026-10-29) | scan, push routes, categories, trip dates, offline edits, UI, all suites | `src/lib/webpush.ts` (RFC 8291/8292, WebCrypto) against a written interface + unit tests | — |
+| v0.12–0.12.3 (2026-11…12-03) | favourites, leave trip, multi-scan, home search; UI/UX review; security audit leads 1–4 (auth = Opus, inline); favourites race (#69) | — | (audit) merge wipe, member-remove wipe, PromptPay re-point, push spam — ISSUES #64–#67 |
 
 ## Product scope
 
