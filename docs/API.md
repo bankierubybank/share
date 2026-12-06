@@ -4,7 +4,7 @@ Base: same origin, prefix `/api`. JSON in/out. Money = **integer minor units** (
 Every response carries `Server-Timing: db;dur=<ms>;desc="<n> round trips", app;dur=<ms>` (0.5; diagnostics only).
 
 Write requests (`POST/PUT/PATCH`) with a body **must** send `Content-Type: application/json`, else `415`.
-Body limit 32 KiB → `413` (also enforced for chunked bodies without Content-Length). Exceptions: receipt upload (`PUT …/receipt`) and receipt scan (`POST …/scan`, 0.11) take a raw `image/jpeg|png|webp` body ≤ 2 MiB.
+Body limit 32 KiB → `413` (also enforced for chunked bodies without Content-Length; 0.12.4: on `DELETE` bodies too). Exceptions: receipt upload (`PUT …/receipt`) and receipt scan (`POST …/scan`, 0.11) take a raw `image/jpeg|png|webp` body ≤ 2 MiB.
 Errors: `{ "error": { "code": string, "message": string } }`.
 
 | Status | code |
@@ -116,7 +116,7 @@ Both join routes share the stricter link rate limit. Activity: `invite.create`, 
 |--------|------|------|-----|
 | GET | `/api/health` | – | `{ ok, version }` |
 | GET | `/api/me` | – | `{ actor: string \| null }` (Access email, `"service token"`, or null) |
-| GET | `/api/me/overview` | – | (0.8) `{ trips: [{ groupId, paid, owed, net, total, bills }], months: [{ month: "YYYY-MM", currency, owed }] }` — my position in every trip I'm linked to (same numbers as that trip's `summary` balance for me; `total`/`bills` = trip's expense total / live bills) and my share of expenses per month and currency (newest first, ≤36 rows; payments excluded; currencies never added together) |
+| GET | `/api/me/overview` | – | (0.8) `{ trips: [{ groupId, paid, owed, net, total, bills }], months: [{ month: "YYYY-MM", currency, owed }] }` — my position in every trip I'm linked to (0.12.4: the newest 200, like `/me/groups`; same numbers as that trip's `summary` balance for me; `total`/`bills` = trip's expense total / live bills) and my share of expenses per month and currency (newest first, ≤36 rows; payments excluded; currencies never added together) |
 | GET | `/api/groups/:gid/version` | – | (0.8) `{ v: string }` opaque token that changes when the trip does (activity or bill edits); the trip page polls it for live refresh. `/full` returns the same token as `version`. |
 | POST | `/api/groups` | `{ name, currency, members: string[], me?: index }` | `201 { group, members, me }` (creator linked to `members[me]`) |
 | GET | `/api/groups/:gid` | – | `{ group, members, bills, me }` (`me` = my member id; live bills, newest first; materializes due recurring bills) |

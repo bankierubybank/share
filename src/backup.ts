@@ -1,6 +1,7 @@
 // Nightly logical backup of D1 → R2 (bucket "share-backups"), gzip JSON, 30-day retention.
 // Complements D1 Time Travel (point-in-time restore, 30 days) with an off-database copy.
 // Restore: scripts/restore-backup.mjs → SQL file → `wrangler d1 execute --file`.
+import { deleteKeys } from "./lib/r2";
 
 /** FK order: parents first, so a restore can insert in this order. */
 // push_subscriptions are left out on purpose: endpoints are capability URLs, and a browser re-subscribes anyway.
@@ -60,5 +61,5 @@ export async function pruneBackups(env: Env, now: Date) {
   // Keys sort by time (date first); the newest PREDEPLOY_KEEP stay even when a long quiet spell made them old.
   const pre = (await listKeys(env, "predeploy/")).sort();
   old.push(...pre.slice(0, Math.max(0, pre.length - PREDEPLOY_KEEP)).filter((k) => k.slice(10, 20) < cutoff));
-  for (let i = 0; i < old.length; i += 1000) await env.BACKUPS.delete(old.slice(i, i + 1000)); // delete() takes ≤ 1000 keys
+  await deleteKeys(env.BACKUPS, old);
 }

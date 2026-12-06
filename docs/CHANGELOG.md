@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.4 — 2026-12-06
+
+Security audit run-1, leads 6–11 were probed locally (`test/integration/audit-leads-2.test.ts`); all six held.
+Three are fixed here; 6, 7, 8 stay open (ISSUES #70–#72).
+
+- **Receipts are removed in batches of 1000** (lead 10, ISSUES #74): R2's binding takes at most 1000 keys per
+  delete. Before, the nightly purge / bin expiry and `?forever=1` on a trip with more than 1000 receipts would fail
+  after the bills were already gone, leaving the photos in R2 for good (`src/lib/r2.ts` `deleteKeys`, also used
+  for old backups).
+- **`DELETE` bodies get the 32 KiB cap too** (lead 11, ISSUES #75): `DELETE /api/me/push` read its JSON body
+  without a size limit; now `413` above 32 KiB, like POST/PUT/PATCH.
+- **Home overview covers the newest 200 trips** (lead 9, ISSUES #73), the same cap as the my-trips list, so trips
+  someone else links you to can't make it grow without bound.
+
 ## 0.12.3 — 2026-12-03
 
 - **Favourites show up at once** (ISSUES #69): after saving or removing a favourite, the next Add bill showed the

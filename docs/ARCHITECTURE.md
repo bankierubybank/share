@@ -35,6 +35,7 @@ Worker "share"  (src/index.ts, Hono)    run_worker_first = ["/api/*"], placement
 | `src/lib/scan.ts` | Receipt scan: prompt, JSON schema, `normalizeScan` / `parseReceiptDate` (untrusted model output) |
 | `src/lib/webpush.ts` | Web Push: VAPID JWT (RFC 8292) + aes128gcm payload encryption (RFC 8291), WebCrypto only |
 | `src/lib/ratelimit.ts` | Which rate limits apply to a request and under which key |
+| `src/lib/r2.ts` | (0.12.4) `deleteKeys`: R2 deletes in slices of 1000 (the binding's per-call maximum) |
 | `src/env-extra.d.ts` | `Env` additions wrangler types can't see (`VAPID_PRIVATE_KEY` secret, `SCAN_FAKE`) |
 | `src/lib/money.ts` | Equal split, balances (multi-payer, payments), settlement (pure) |
 | `src/lib/split.ts` | Largest-remainder allocation (shares/percent), itemized + service/VAT, fx conversion (BigInt) |
@@ -214,7 +215,7 @@ batches far more (ISSUES #28). Rules:
   `/api/*` and by `web/public/_headers` on static assets (since v0.5 the Worker doesn't serve them) — keep both in sync.
   Static assets are behind Access too, but no longer pass the in-Worker JWT check (they hold no data).
 - Writes require `Content-Type: application/json` (blocks simple-form CSRF), 32 KiB body cap — even bodyless
-  POSTs (restore) send `{}`. Receipt upload is the one exception: `image/jpeg|png|webp`, ≤ 2 MiB, magic-byte
+  POSTs (restore) send `{}`; a `DELETE` with a body (`/me/push`) gets the same cap (0.12.4). Receipt upload is the one exception: `image/jpeg|png|webp`, ≤ 2 MiB, magic-byte
   sniffed, served back with its own `Content-Security-Policy: default-src 'none'; sandbox` (not overwritten).
 - Archived groups are read-only server-side (409 `archived`) — except revoking a read-only or invite link.
 - Invite links (v0.6, `src/routes-invite.ts`): the way in without someone typing your email. 128-bit token, stored

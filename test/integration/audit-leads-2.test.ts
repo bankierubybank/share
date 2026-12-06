@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { runBackup } from "../../src/backup";
 import { scheduledMaintenance } from "../../src/routes";
 
-// Security audit run-1, leads 6–11 (ISSUES #70–#75): all six hold on local workerd / D1 / R2 (2026-12-04).
-// Each test asserts today's behaviour and logs the numbers; flip the assertion when the lead is fixed.
+// Security audit run-1, leads 6–11 (ISSUES #70–#75): all six held on local workerd / D1 / R2 (2026-12-04).
+// Leads 9, 10, 11 fixed in 0.12.4 (these keep them fixed); 6, 7, 8 still assert today's behaviour — flip when fixed.
 
 async function call(who: string, method: string, path: string, body?: unknown, raw?: string) {
   const headers: Record<string, string> = { "Cf-Access-Authenticated-User-Email": who };
@@ -83,7 +83,7 @@ describe("lead 8: no per-identity cap on trips", () => {
   });
 });
 
-describe("lead 9: /api/me/overview cost grows with trips other people link me to", () => {
+describe("lead 9 (fixed 0.12.4): /api/me/overview cost grows with trips other people link me to", () => {
   it("victim linked to N trips by someone else: overview has no cap and its db time grows", async () => {
     const ATT = "l9att@x.io", VIC = "l9vic@x.io";
     const timings: Record<number, { trips: number; dbMs: number }> = {};
@@ -110,11 +110,26 @@ describe("lead 9: /api/me/overview cost grows with trips other people link me to
       live AS (SELECT b.id, b.group_id, b.kind, b.amount FROM bills b JOIN me ON b.group_id = me.gid WHERE b.deleted_at IS NULL)
       SELECT me.gid, (SELECT COALESCE(SUM(amount), 0) FROM live WHERE group_id = me.gid) FROM me`).bind(VIC).all().catch((e) => ({ results: [String(e)] }));
     console.log("lead 9:", JSON.stringify(timings), JSON.stringify(plan.results).slice(0, 600));
-    expect(timings[40].trips).toBe(40); // every linked trip, no cap (groupsFor caps at 200)
+    expect(timings[40].trips).toBe(40); // grows linearly (indexed); capped at 200 below
+  });
+
+  it("overview stops at the newest 200 linked trips, like the my-trips list", async () => {
+    const VIC = "l9cap@x.io";
+    const stmts = [];
+    for (let i = 0; i < 205; i++) {
+      const created = `2026-01-01T00:00:${String(i % 60).padStart(2, "0")}.${String(i).padStart(3, "0")}Z`;
+      stmts.push(env.DB.prepare("INSERT INTO groups (id, name, currency, created_at) VALUES (?, 'x', 'THB', ?)").bind(`l9g${i}`, created));
+      stmts.push(env.DB.prepare("INSERT INTO members (id, group_id, name, email, position) VALUES (?, ?, 'Vic', ?, 0)").bind(`l9m${i}`, `l9g${i}`, VIC));
+    }
+    await env.DB.batch(stmts);
+    const r = await call(VIC, "GET", "/api/me/overview");
+    expect(r.status).toBe(200);
+    expect(r.json.trips).toHaveLength(200);
+    expect((await call(VIC, "GET", "/api/me/groups")).json.groups).toHaveLength(200);
   });
 });
 
-describe("lead 10: R2 deletes of more than 1000 receipt keys", () => {
+describe("lead 10 (fixed 0.12.4): R2 deletes of more than 1000 receipt keys", () => {
   // Local R2 takes any number of keys; prod's binding takes ≤ 1000 per delete() (R2 Workers API reference).
   // This bucket wrapper behaves like prod so the nightly bin step can be watched.
   const prodLike = (b: R2Bucket): R2Bucket => new Proxy(b, {
@@ -128,7 +143,7 @@ describe("lead 10: R2 deletes of more than 1000 receipt keys", () => {
     },
   });
 
-  it("a binned trip with 1001 receipts expires: trip rows gone, receipts stay in R2", async () => {
+  it("a binned trip with 1001 receipts expires: trip and all 1001 receipts gone", async () => {
     const W = "l10@x.io";
     const t = await trip(W, "R10", ["A"]);
     const stmts = [];
@@ -147,17 +162,19 @@ describe("lead 10: R2 deletes of more than 1000 receipt keys", () => {
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
     console.log("lead 10:", { err, tripGone: gone, objectsLeft: left });
-    // Vulnerable: the bin step fails after the D1 delete, so nothing points at the 1001 objects any more.
-    expect({ gone, left }).toEqual({ gone: true, left: 1001 });
-    expect(err).toContain("bin");
+    // Before 0.12.4 the bin step failed after the D1 delete and left all 1001 objects with nothing pointing at them.
+    expect({ gone, left }).toEqual({ gone: true, left: 0 });
+    expect(err ?? "").not.toContain("bin");
   });
 });
 
-describe("lead 11: DELETE /api/me/push reads an uncapped body", () => {
-  it("a 64 KiB body (twice the 32 KiB cap) is accepted", async () => {
+describe("lead 11 (fixed 0.12.4): DELETE /api/me/push reads an uncapped body", () => {
+  it("a 64 KiB body (twice the 32 KiB cap) is refused; a normal one still works", async () => {
     const raw = JSON.stringify({ endpoint: "https://fcm.googleapis.com/fcm/send/abc", pad: "a".repeat(64 * 1024) });
     const r = await call("l11@x.io", "DELETE", "/api/me/push", undefined, raw);
     console.log("lead 11:", r.status);
-    expect(r.status).toBe(204); // fixed: 413
+    expect(r.status).toBe(413);
+    const ok = await call("l11@x.io", "DELETE", "/api/me/push", { endpoint: "https://fcm.googleapis.com/fcm/send/abc" });
+    expect(ok.status).toBe(204);
   });
 });

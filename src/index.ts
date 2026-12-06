@@ -92,6 +92,10 @@ app.use("/api/*", async (c, next) => {
     if (len > MAX_BODY) return apiError(c, 413, "payload_too_large", "request body too large");
     // Content-Length may be absent (chunked): enforce on actual bytes, without buffering more than the cap.
     if (!(await readLimited(c.req.raw.clone(), MAX_BODY))) return apiError(c, 413, "payload_too_large", "request body too large");
+  } else if (m === "DELETE" && c.req.raw.body) {
+    // 0.12.4 (ISSUES #75): DELETE /me/push carries a JSON body — same cap, no Content-Type rule (other DELETEs send none).
+    if (Number(c.req.header("Content-Length") ?? "0") > MAX_BODY) return apiError(c, 413, "payload_too_large", "request body too large");
+    if (!(await readLimited(c.req.raw.clone(), MAX_BODY))) return apiError(c, 413, "payload_too_large", "request body too large");
   }
   await next();
 });

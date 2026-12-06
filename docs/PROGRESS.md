@@ -2,10 +2,10 @@
 
 _Last updated: 2026-12-03_
 
-## Status: v0.12.3 (favourites race fix) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 3d6fecc8)
+## Status: v0.12.4 (audit leads 9–11 fixed) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 9a3271d4)
 
-Local 2026-12-03 (0.12.3): unit 207, integration 226, system 36, security 122 (+2 prod-only), E2E 398 (+2 skipped) on 4 browsers, rate limit 1 — green.
-Prod 2026-12-03 (3d6fecc8): system 36, security 115 (+9 local-only), E2E 182 (+18 local-only; Chromium + iPhone), rate limit 1 — green (favourites test passes: ISSUES #69 fixed).
+Local 2026-12-06 (0.12.4): unit 209, integration 233, system 36, security 122 (+2 prod-only), E2E 397 (+2 skipped) on 4 browsers, rate limit 1 (run on its own after the E2E step stopped the script). One WebKit timeout (contact suggestion, v11.spec.ts:120) passed 6/6 on rerun (ISSUES #61 kind) — green.
+Prod 2026-12-06 (9a3271d4): system 36, security 115 (+9 local-only), E2E 181 (+18 local-only; Chromium + iPhone), rate limit 1. One iPhone failure (move a bill, v3.spec.ts:87 — the home-row tap the test already warns about) passed 6/6 on rerun — green.
 
 | Area | State |
 |------|-------|

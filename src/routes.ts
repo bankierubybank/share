@@ -9,6 +9,7 @@ import {
 import { actorLabel } from "./lib/identity";
 import { runBackup } from "./backup";
 import { readLimited } from "./lib/body";
+import { deleteKeys } from "./lib/r2";
 import { registerSocial } from "./routes-social";
 import { registerInvites } from "./routes-invite";
 import { stripMemberFromSubgroups } from "./db-social";
@@ -23,7 +24,7 @@ export type AppEnv = { Bindings: Env; Variables: { identity: string | null } };
 export type GroupEnv = { Bindings: Env; Variables: { identity: string | null; group: db.Group; me: string | null } };
 type GCtx = Context<GroupEnv>;
 
-export const VERSION = "0.12.3";
+export const VERSION = "0.12.4";
 export const RECEIPT_MAX = 2 * 1024 * 1024;
 const PURGE_DAYS = 30;
 /** Days a deleted trip stays in the bin (v0.10). */
@@ -94,12 +95,12 @@ export async function scheduledMaintenance(env: Env) {
     ["recurring", () => materializeDue(env)],
     ["purge", async () => {
       const keys = await db.purgeDeleted(env.DB, PURGE_DAYS);
-      if (keys.length) await env.RECEIPTS.delete(keys);
+      await deleteKeys(env.RECEIPTS, keys);
     }],
     ["bin", async () => {
       for (const gid of await db.expiredBinnedGroups(env.DB, BIN_DAYS)) {
         const keys = await db.deleteGroup(env.DB, gid);
-        if (keys.length) await env.RECEIPTS.delete(keys);
+        await deleteKeys(env.RECEIPTS, keys);
       }
     }],
     ["activity", () => db.pruneActivity(env.DB, ACTIVITY_DAYS)],
@@ -262,7 +263,7 @@ g.delete("/", async (c) => {
     if ((await db.linkedCount(c.env.DB, gid)) > 1)
       return apiError(c, 409, "others_linked", `other people are in this trip: it stays restorable for ${BIN_DAYS} days`);
     const keys = await db.deleteGroup(c.env.DB, gid);
-    if (keys.length) await c.env.RECEIPTS.delete(keys);
+    await deleteKeys(c.env.RECEIPTS, keys);
     return c.body(null, 204);
   }
   await db.binGroup(c.env.DB, gid, actor(c));
@@ -359,7 +360,7 @@ g.delete("/members/:mid", async (c) => {
   const r = await db.deleteMember(c.env.DB, gid, mid, actor(c));
   if (!r.ok) return apiError(c, 404, "not_found", "member not found");
   await stripMemberFromSubgroups(c.env.DB, gid, mid);
-  if (r.receiptKeys.length) await c.env.RECEIPTS.delete(r.receiptKeys);
+  await deleteKeys(c.env.RECEIPTS, r.receiptKeys);
   return c.body(null, 204);
 });
 
