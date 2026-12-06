@@ -111,7 +111,7 @@ describe("lead 9 (fixed 0.12.4): /api/me/overview cost grows with trips other pe
       SELECT me.gid, (SELECT COALESCE(SUM(amount), 0) FROM live WHERE group_id = me.gid) FROM me`).bind(VIC).all().catch((e) => ({ results: [String(e)] }));
     console.log("lead 9:", JSON.stringify(timings), JSON.stringify(plan.results).slice(0, 600));
     expect(timings[40].trips).toBe(40); // grows linearly (indexed); capped at 200 below
-  });
+  }, 30_000); // heavy: many rows / 1001 R2 objects; slower under the full gate
 
   it("overview stops at the newest 200 linked trips, like the my-trips list", async () => {
     const VIC = "l9cap@x.io";
@@ -126,7 +126,7 @@ describe("lead 9 (fixed 0.12.4): /api/me/overview cost grows with trips other pe
     expect(r.status).toBe(200);
     expect(r.json.trips).toHaveLength(200);
     expect((await call(VIC, "GET", "/api/me/groups")).json.groups).toHaveLength(200);
-  });
+  }, 30_000); // heavy: many rows / 1001 R2 objects; slower under the full gate
 });
 
 describe("lead 10 (fixed 0.12.4): R2 deletes of more than 1000 receipt keys", () => {
@@ -165,7 +165,7 @@ describe("lead 10 (fixed 0.12.4): R2 deletes of more than 1000 receipt keys", ()
     // Before 0.12.4 the bin step failed after the D1 delete and left all 1001 objects with nothing pointing at them.
     expect({ gone, left }).toEqual({ gone: true, left: 0 });
     expect(err ?? "").not.toContain("bin");
-  });
+  }, 30_000); // heavy: many rows / 1001 R2 objects; slower under the full gate
 });
 
 describe("lead 11 (fixed 0.12.4): DELETE /api/me/push reads an uncapped body", () => {

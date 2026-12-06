@@ -427,7 +427,9 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
     document.body.append(input);
     const files = await new Promise<File[]>((done) => {
       input.addEventListener("change", () => done([...(input.files ?? [])]), { once: true });
-      input.addEventListener("cancel", () => done([]), { once: true });
+      // Firefox 159 (0.12.5) may send `cancel` with 0 files right before the real `change`: don't give up at once —
+      // a `change` within the second still wins (the promise settles once); a real cancel just ends a bit later.
+      input.addEventListener("cancel", () => setTimeout(() => done([...(input.files ?? [])]), 1000), { once: true });
       input.click();
     });
     input.remove();

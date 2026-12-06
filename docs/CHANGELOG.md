@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.5 — 2026-12-07
+
+- **Several receipts at once works with Firefox 159** (ISSUES #76): Firefox 159 (shipped with Playwright 1.65, in
+  Dependabot PR #5) sends the file input's `cancel` event — with no files — right before `change`. The multi-scan
+  picker took that as "nothing chosen" and quietly did nothing. A `cancel` now waits a second for a `change`
+  first. New E2E sends `cancel` before the files (fails without the fix).
+
 ## 0.12.4 — 2026-12-06
 
 Security audit run-1, leads 6–11 were probed locally (`test/integration/audit-leads-2.test.ts`); all six held.

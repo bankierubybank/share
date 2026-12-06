@@ -2,10 +2,10 @@
 
 _Last updated: 2026-12-03_
 
-## Status: v0.12.4 (audit leads 9–11 fixed) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 9a3271d4)
+## Status: v0.12.5 (Firefox 159 multi-scan fix) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version e0d5ee54)
 
-Local 2026-12-06 (0.12.4): unit 209, integration 233, system 36, security 122 (+2 prod-only), E2E 397 (+2 skipped) on 4 browsers, rate limit 1 (run on its own after the E2E step stopped the script). One WebKit timeout (contact suggestion, v11.spec.ts:120) passed 6/6 on rerun (ISSUES #61 kind) — green.
-Prod 2026-12-06 (9a3271d4): system 36, security 115 (+9 local-only), E2E 181 (+18 local-only; Chromium + iPhone), rate limit 1. One iPhone failure (move a bill, v3.spec.ts:87 — the home-row tap the test already warns about) passed 6/6 on rerun — green.
+Local 2026-12-07 (0.12.5): unit 209, integration 233, system 36, security 122 (+2 prod-only), E2E 402 (+2 skipped) on 4 browsers, rate limit 1 — green.
+Prod 2026-12-07 (e0d5ee54): system 36, security 115 (+9 local-only), E2E 182 (+20 local-only; Chromium + iPhone), rate limit 1 — green.
 
 | Area | State |
 |------|-------|
@@ -39,7 +39,7 @@ Prod 2026-12-06 (9a3271d4): system 36, security 115 (+9 local-only), E2E 181 (+1
 - Checked 2026-10-30: the Worker has no secrets yet (`VAPID_PRIVATE_KEY` above still to do). Re-checked 2026-12-03:
   the GitHub repo still has no Actions secrets.
 - Dependabot PRs waiting (2026-12-03): #1 Actions group, #3 vitest 4 → 5 (major: needs a local gate run),
-  #5 npm minor/patch group (11 updates). Not merged yet.
+  #5 npm minor/patch group (11 updates; its Firefox failure was ISSUES #76, fixed in 0.12.5 — rebase and re-run CI). Not merged yet.
 ## v0.2 feature status (backlog picks)
 
 | # | Item | State |

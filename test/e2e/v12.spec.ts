@@ -133,6 +133,20 @@ test("scan several receipts: each is read, reviewed in the bill dialog, and adde
   await expect(page.getByTestId("bill-item").filter({ hasText: "Som Tam Nua" })).toContainText("288.37");
 });
 
+test("scan several receipts: a `cancel` sent just before the files arrive doesn't drop them (Firefox 159)", async ({ page }) => {
+  test.skip(remote, "prod reads with the real model (cost, non-deterministic); locally the answer is canned (SCAN_FAKE)");
+  await createGroup(page, `Scans2 ${uniq()}`, ["Ann", "Ben"], "THB");
+  await page.getByTestId("group-more").click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByTestId("scan-many").click();
+  const fc = await chooser;
+  await page.getByTestId("scanq-input").dispatchEvent("cancel"); // what Firefox 159 does before `change`
+  await fc.setFiles([await receiptImage(page, "a.png")]);
+  await expect(page.getByTestId("scanq-dialog")).toHaveAttribute("data-ready", "1");
+  await expect(page.locator('[data-testid=scanq-row][data-state=ready]')).toHaveCount(1);
+  await page.getByTestId("scanq-done").click();
+});
+
 test("home: search, sort by name, pin to the top (remembered)", async ({ page }) => {
   const tag = uniq();
   for (const n of ["Delta", "Alpha", "Echo", "Charlie", "Bravo"]) await createGroup(page, `${n} ${tag}`, ["Ann"]);
