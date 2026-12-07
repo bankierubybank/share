@@ -49,7 +49,7 @@ npm run dev            # http://localhost:8787 (DEV_IDENTITY=1: you are dev@exam
 | `npm run test:security` | Headers, CSRF, injection, XSS, IDOR, limits, receipts, view links, Access |
 | `npm run test:e2e` | Playwright UI flows + axe accessibility checks (Chromium) |
 | `npm run test:ratelimit` | Rate limits (runs last in the gates: it uses up the link budget for a minute) |
-| `npm run test:compat` | E2E on every project (Firefox currently can't launch on the dev Mac — see ISSUES #1) |
+| `npm run test:compat` | E2E on every project |
 | `npm run test:local` | All of the above vs local `wrangler dev` (Chromium, WebKit, Pixel 7, iPhone 14) |
 | `npm run test:prod` | System + security + E2E vs prod through Access (needs `.env.test`) |
 | `npm run db:verify` | Apply migrations one by one on a seeded throwaway DB and check data survives |

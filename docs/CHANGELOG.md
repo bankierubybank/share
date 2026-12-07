@@ -6,6 +6,8 @@
   `@material-symbols/svg-400` 0.49.0; tooling `wrangler` 4.171.0, `@playwright/test` 1.65.2 (Firefox 159, see
   0.12.5), `@cloudflare/vitest-plugin` 1.10.3, `vite` 8.4.1, `@cloudflare/workers-types`, `@types/node`,
   `@axe-core/playwright`, `dotenv`. No code changes.
+- **Firefox back in the local gate** (ISSUES #1): Playwright 1.65's Firefox launches on the dev Mac; a full
+  Firefox E2E run passed (100), so `test:local` now runs the same five projects as CI. Tooling only, no deploy.
 
 ## 0.12.5 — 2026-12-07
 

@@ -5,8 +5,8 @@ cd "$(dirname "$0")/.."
 
 PORT=${PORT:-8787}  # override if 8787 is taken
 export TARGET_URL="http://localhost:$PORT"
-# Firefox excluded by default: Playwright's Firefox fails to launch on this macOS (see docs/ISSUES.md #1).
-COMPAT_PROJECTS=${COMPAT_PROJECTS:-"chromium webkit mobile-chrome mobile-safari"}
+# Same five projects as CI. Firefox was left out until Playwright 1.65 (ISSUES #1, fixed 2026-12-07).
+COMPAT_PROJECTS=${COMPAT_PROJECTS:-"chromium firefox webkit mobile-chrome mobile-safari"}
 
 step() { printf '\n\033[1;36m▶ %s\033[0m\n' "$*"; }
 

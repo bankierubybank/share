@@ -17,7 +17,7 @@ Prod 2026-12-07 (7eed6cdb): system 36, security 115 (+9 local-only), E2E 182 (+2
 | Material 3 SPA: home, group (bills/summary/people), bill dialog, settle-up | ✅ |
 | Responsive: phone tabs + full-screen dialog; laptop 2-column | ✅ |
 | Tests (current counts: status lines above) | ✅ every release: local gate, then prod; `ci` on GitHub |
-| Firefox compat | ✅ GitHub CI (Linux): 55/55 E2E green 2026-10-28 · ⚠️ still won't launch on this Mac (ISSUES #1) |
+| Firefox compat | ✅ GitHub CI (Linux): 55/55 E2E green 2026-10-28 · ✅ local too since 2026-12-07 (Playwright 1.65; ISSUES #1) |
 | Deploy to prod (D1 `share-db` fc72d57c…, APAC) | ✅ first 2026-10-23; current version in the status line |
 | Prod tests via Access service token (system, security, E2E on Chromium + iPhone, rate limit) | ✅ every release |
 | R2 buckets `share-receipts`, `share-backups`; daily scheduled job 00:17 UTC | ✅ |
@@ -94,7 +94,7 @@ Prod 2026-12-07 (7eed6cdb): system 36, security 115 (+9 local-only), E2E 182 (+2
 |---|------|-------|
 | 1 | Invite link / join | ✅ `/join/<token>`: pick yourself or join as new; hashed token, 14 days, rotate / turn off |
 | 16 | Rate limiting | ✅ Workers binding, per identity: 600/min `/api`, 30/min join + view links |
-| 21 | Firefox in the matrix | ✅ GitHub CI (Linux) only — see ISSUES #1 |
+| 21 | Firefox in the matrix | ✅ GitHub CI (Linux) + local `test:local` (since 2026-12-07, ISSUES #1) |
 
 ## v0.7 status (UI/UX review)
 
