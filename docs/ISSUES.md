@@ -2,7 +2,7 @@
 
 | # | Status | Type | Summary |
 |---|--------|------|---------|
-| 1 | open | env | Playwright Firefox (Nightly 1555) fails to launch on this Mac (Darwin 27): `Could not find profile folder`. Same with sandbox disabled / custom TMPDIR. Excluded from `test:local` default matrix (`COMPAT_PROJECTS` env overrides). Retry after Playwright update. Since 0.6 Firefox runs in GitHub CI (Linux). |
+| 1 | open | env | Playwright Firefox (Nightly 1555) fails to launch on this Mac (Darwin 27): `Could not find profile folder`. Same with sandbox disabled / custom TMPDIR. Excluded from `test:local` default matrix (`COMPAT_PROJECTS` env overrides). Retry after Playwright update. Since 0.6 Firefox runs in GitHub CI (Linux). 2026-12-07: Playwright 1.65 (Firefox 159) launches here headless — still excluded until a full local Firefox E2E run passes. |
 | 2 | fixed 2026-10-23 | blocker | Deploy blocked: wrangler OAuth login only had account `daf82c7c…`. Fixed by owner: `CLOUDFLARE_API_TOKEN` for account `d20bca6d…` in `.env` (git-ignored). |
 | 3 | fixed 2026-10-26 | chore | Prod test runs accumulated groups. 0.2 adds `DELETE /api/groups/:gid`; API suites (`cleanupGroups`) and the E2E fixture delete what they create (verified: prod 290 → 290 across a run). Leftovers cleaned 2026-10-26 with owner OK: 288 test groups (317 bills) deleted via `DELETE /api/groups/:gid` (all 204); kept "Phuket trip" + "Khao Sok". Prod now 2 groups / 5 bills, no orphan rows. |
 | 4 | fixed | bug | Bill shares returned in DB order, not member order. Fixed in `src/db.ts` (ORDER BY members.position). |

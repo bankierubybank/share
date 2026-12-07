@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.6 — 2026-12-07
+
+- **Dependency update** (Dependabot PR #5, 11 minor/patch bumps): runtime `hono` 4.13.23, `jose` 6.2.19,
+  `@material-symbols/svg-400` 0.49.0; tooling `wrangler` 4.171.0, `@playwright/test` 1.65.2 (Firefox 159, see
+  0.12.5), `@cloudflare/vitest-plugin` 1.10.3, `vite` 8.4.1, `@cloudflare/workers-types`, `@types/node`,
+  `@axe-core/playwright`, `dotenv`. No code changes.
+
 ## 0.12.5 — 2026-12-07
 
 - **Several receipts at once works with Firefox 159** (ISSUES #76): Firefox 159 (shipped with Playwright 1.65, in

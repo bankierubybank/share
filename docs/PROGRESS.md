@@ -2,10 +2,10 @@
 
 _Last updated: 2026-12-03_
 
-## Status: v0.12.5 (Firefox 159 multi-scan fix) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version e0d5ee54)
+## Status: v0.12.6 (dependency update, Dependabot PR #5) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 7eed6cdb)
 
-Local 2026-12-07 (0.12.5): unit 209, integration 233, system 36, security 122 (+2 prod-only), E2E 402 (+2 skipped) on 4 browsers, rate limit 1 — green.
-Prod 2026-12-07 (e0d5ee54): system 36, security 115 (+9 local-only), E2E 182 (+20 local-only; Chromium + iPhone), rate limit 1 — green.
+Local 2026-12-07 (0.12.6): unit 209, integration 233, system 36, security 122 (+2 prod-only), E2E 402 (+2 skipped) on 4 browsers, rate limit 1 — green.
+Prod 2026-12-07 (7eed6cdb): system 36, security 115 (+9 local-only), E2E 182 (+20 local-only; Chromium + iPhone), rate limit 1 — green.
 
 | Area | State |
 |------|-------|
@@ -38,8 +38,8 @@ Prod 2026-12-07 (e0d5ee54): system 36, security 115 (+9 local-only), E2E 182 (+2
   `deploy` fails at its first Cloudflare step after each green `ci` (no harm, nothing deployed).
 - Checked 2026-10-30: the Worker has no secrets yet (`VAPID_PRIVATE_KEY` above still to do). Re-checked 2026-12-03:
   the GitHub repo still has no Actions secrets.
-- Dependabot PRs waiting (2026-12-03): #1 Actions group, #3 vitest 4 → 5 (major: needs a local gate run),
-  #5 npm minor/patch group (11 updates; its Firefox failure was ISSUES #76, fixed in 0.12.5 — rebase and re-run CI). Not merged yet.
+- Dependabot PRs waiting (2026-12-03): #1 Actions group, #3 vitest 4 → 5 (major: needs a local gate run).
+  #5 npm minor/patch group merged 2026-12-07 after its CI went green on the 0.12.5 fix; shipped as 0.12.6.
 ## v0.2 feature status (backlog picks)
 
 | # | Item | State |
