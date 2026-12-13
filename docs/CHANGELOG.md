@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.7 — 2026-12-13
+
+- **Nightly backup no longer holds the whole database in memory** (audit lead 7, ISSUES #71): rows are read 200 at
+  a time (by rowid, not OFFSET), written as JSON straight into gzip and uploaded as 5 MiB R2 multipart parts. A big
+  database could have ended the nightly run (and with it recurring bills, purge and bin) on the 128 MB limit. The
+  file is unchanged, so restores work as before.
+- **Restore covers every table** (ISSUES #77): `scripts/restore-backup.mjs` skipped `categories` and
+  `bill_templates`; it now restores whatever tables the file holds, in order.
+
 ## 0.12.6 — 2026-12-07
 
 - **Dependency update** (Dependabot PR #5, 11 minor/patch bumps): runtime `hono` 4.13.23, `jose` 6.2.19,

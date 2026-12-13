@@ -45,7 +45,7 @@ Worker "share"  (src/index.ts, Hono)    run_worker_first = ["/api/*"], placement
 | `src/lib/promptpay-id.ts` | PromptPay id normalization (shared with web) |
 | `src/routes-social.ts`, `src/db-social.ts`, `src/lib/social.ts` | Comments, subgroups, read-only view links, move/merge |
 | `src/lib/body.ts` | `readLimited()` — size-capped body reads (also for chunked uploads) |
-| `src/backup.ts` | Nightly D1 → R2 gzip JSON backup + 30-day retention |
+| `src/backup.ts` | Nightly D1 → R2 gzip JSON backup, streamed (rowid pages → gzip → multipart, bounded memory) + 30-day retention |
 | `src/lib/validate.ts` | Input validation (pure) |
 | `src/lib/access.ts` | Cloudflare Access JWT verification (jose, JWKS) |
 | `src/lib/ids.ts` | Random ids (base64url, 128-bit for groups) |

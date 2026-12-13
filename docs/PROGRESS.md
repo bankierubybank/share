@@ -2,10 +2,10 @@
 
 _Last updated: 2026-12-03_
 
-## Status: v0.12.6 (dependency update, Dependabot PR #5) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 7eed6cdb)
+## Status: v0.12.7 (streamed nightly backup, restore covers every table) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version f433d525)
 
-Local 2026-12-07 (0.12.6): unit 209, integration 233, system 36, security 122 (+2 prod-only), E2E 402 (+2 skipped) on 4 browsers, rate limit 1 — green.
-Prod 2026-12-07 (7eed6cdb): system 36, security 115 (+9 local-only), E2E 182 (+20 local-only; Chromium + iPhone), rate limit 1 — green.
+Local 2026-12-13 (0.12.7): unit 210, integration 237, system 36, security 122 (+2 prod-only), E2E 502 (+3 skipped) on 5 browsers (Firefox back), rate limit 1 — green.
+Prod 2026-12-13 (f433d525): system 36, security 115 (+9 local-only), E2E 182 (+20 local-only; Chromium + iPhone), rate limit 1 — green.
 
 | Area | State |
 |------|-------|
@@ -38,7 +38,8 @@ Prod 2026-12-07 (7eed6cdb): system 36, security 115 (+9 local-only), E2E 182 (+2
   `deploy` fails at its first Cloudflare step after each green `ci` (no harm, nothing deployed).
 - Checked 2026-10-30: the Worker has no secrets yet (`VAPID_PRIVATE_KEY` above still to do). Re-checked 2026-12-03:
   the GitHub repo still has no Actions secrets.
-- Dependabot PRs waiting (2026-12-03): #1 Actions group, #3 vitest 4 → 5 (major: needs a local gate run).
+- Dependabot PRs waiting: #1 Actions group (CI green), #3 vitest 4 → 5 (CI green on an old base; conflicts with main since #5 — needs `@dependabot rebase`). Merge on GitHub (2026-12-13: the agent's merge was blocked by its permission check).
+- First streamed nightly backup (0.12.7) runs 00:17 UTC 2026-12-14: check `backups/2026-12-14.json.gz` exists in `share-backups`.
   #5 npm minor/patch group merged 2026-12-07 after its CI went green on the 0.12.5 fix; shipped as 0.12.6.
 ## v0.2 feature status (backlog picks)
 

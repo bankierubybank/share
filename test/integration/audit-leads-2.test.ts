@@ -5,7 +5,8 @@ import { runBackup } from "../../src/backup";
 import { scheduledMaintenance } from "../../src/routes";
 
 // Security audit run-1, leads 6–11 (ISSUES #70–#75): all six held on local workerd / D1 / R2 (2026-12-04).
-// Leads 9, 10, 11 fixed in 0.12.4 (these keep them fixed); 6, 7, 8 still assert today's behaviour — flip when fixed.
+// Leads 9, 10, 11 fixed in 0.12.4, lead 7 in 0.12.7 (backup streams: test/integration/backup-stream.test.ts);
+// 6 and 8 still assert today's behaviour — flip when fixed.
 
 async function call(who: string, method: string, path: string, body?: unknown, raw?: string) {
   const headers: Record<string, string> = { "Cf-Access-Authenticated-User-Email": who };
@@ -51,7 +52,7 @@ describe("lead 6: move/merge carries source creators' / commenters' emails into 
   });
 });
 
-describe("lead 7: nightly backup holds the whole database in memory", () => {
+describe("lead 7 (fixed 0.12.7): how big one bill gets — the backup used to hold the whole database in memory", () => {
   it("one maxed itemized bill: stored size and the bills one 128 MB isolate could back up", async () => {
     const W = "l7@x.io";
     const names = Array.from({ length: 50 }, (_, i) => `P${String(i).padStart(2, "0")}`);

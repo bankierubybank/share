@@ -6,7 +6,7 @@
 //   # restore into an EMPTY database that has all migrations applied, e.g. a new one:
 //   npx wrangler d1 execute <db> --remote --file restore.sql
 //
-// Rows are inserted parents-first (same order as BACKUP_TABLES in src/backup.ts).
+// Rows are inserted parents-first: in the file's own table order, which is BACKUP_TABLES in src/backup.ts.
 import fs from "node:fs";
 import zlib from "node:zlib";
 
@@ -19,7 +19,8 @@ const raw = fs.readFileSync(input);
 const file = JSON.parse((input.endsWith(".gz") ? zlib.gunzipSync(raw) : raw).toString("utf8"));
 if (file.version !== 1) throw new Error(`unsupported backup version ${file.version}`);
 
-const ORDER = ["groups", "members", "bills", "bill_shares", "bill_payers", "activity", "recurrences", "bill_comments", "subgroups"];
+// Every table in the file (a fixed list here once missed categories and bill_templates, added in later versions).
+const ORDER = Object.keys(file.tables);
 const lit = (v) =>
   v === null || v === undefined ? "NULL" : typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
 const ident = (s) => {
