@@ -38,7 +38,7 @@ Prod 2026-12-13 (f433d525): system 36, security 115 (+9 local-only), E2E 182 (+2
   `deploy` fails at its first Cloudflare step after each green `ci` (no harm, nothing deployed).
 - Checked 2026-10-30: the Worker has no secrets yet (`VAPID_PRIVATE_KEY` above still to do). Re-checked 2026-12-03:
   the GitHub repo still has no Actions secrets.
-- Dependabot: #1 Actions group merged 2026-12-14. #3 vitest 4 → 5: `@dependabot rebase` asked 2026-12-14 (it conflicted with main after #5); merge once CI is green.
+- Dependabot: #1 Actions group merged 2026-12-14; #3 (vitest 5.0.5) was superseded by #7 (vitest 5.1.2), merged 2026-12-14 (unit 210 / integration 237 green locally). Open: #6 minor/patch group (9 updates, incl. runtime `jose` 6.3.1, Playwright 1.66), #8 `hono` 4 → 5 (major, runtime).
 - 0.12.7's streamed backup checked on prod 2026-12-14: `backups/2026-12-14.json.gz` parses, all 11 tables, 274 rows.
   #5 npm minor/patch group merged 2026-12-07 after its CI went green on the 0.12.5 fix; shipped as 0.12.6.
 ## v0.2 feature status (backlog picks)

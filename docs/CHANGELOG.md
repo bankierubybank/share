@@ -8,6 +8,7 @@
   file is unchanged, so restores work as before.
 - **Restore covers every table** (ISSUES #77): `scripts/restore-backup.mjs` skipped `categories` and
   `bill_templates`; it now restores whatever tables the file holds, in order.
+- Tooling (after deploy, no runtime change): GitHub Actions bumped (Dependabot #1), vitest 4 → 5.1.2 (#7).
 
 ## 0.12.6 — 2026-12-07
 
