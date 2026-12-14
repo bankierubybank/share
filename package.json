@@ -25,23 +25,23 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@cloudflare/vitest-plugin": "^1.10.3",
+    "@cloudflare/vitest-plugin": "^1.11.3",
     "@cloudflare/workers-types": "^5.20261202.1",
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^26.6.11",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
     "dotenv": "^18.0.10",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.173.1"
   },
   "dependencies": {
-    "@fontsource/roboto": "^5.3.0",
-    "@material-symbols/svg-400": "^0.49.0",
+    "@fontsource/roboto": "^5.3.1",
+    "@material-symbols/svg-400": "^0.50.0",
     "@material/web": "^2.5.0",
     "hono": "^4.13.23",
-    "jose": "^6.2.19",
+    "jose": "^6.3.1",
     "qrcode": "^1.5.4"
   },
   "allowScripts": {
