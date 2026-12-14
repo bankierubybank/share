@@ -25,6 +25,13 @@ export function devIdentity(req: Request): string | null {
   return h === null ? DEV_DEFAULT_IDENTITY : cleanEmail(h);
 }
 
+/** (0.12.10) True only for the test automation's service token: its identity hashes to TEST_TOKEN_SHA256. */
+export async function isTestToken(identity: string | null, sha256Hex: string | undefined): Promise<boolean> {
+  if (!identity?.startsWith("svc:") || !sha256Hex) return false;
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity)));
+  return [...d].map((b) => b.toString(16).padStart(2, "0")).join("") === sha256Hex.toLowerCase();
+}
+
 export const isDevIdentity = (env: unknown) => (env as { DEV_IDENTITY?: string }).DEV_IDENTITY === "1";
 
 /** For activity entries / display: service-token client ids are not shown. */

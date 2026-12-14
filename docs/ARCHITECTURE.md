@@ -36,7 +36,7 @@ Worker "share"  (src/index.ts, Hono)    run_worker_first = ["/api/*"], placement
 | `src/lib/webpush.ts` | Web Push: VAPID JWT (RFC 8292) + aes128gcm payload encryption (RFC 8291), WebCrypto only |
 | `src/lib/ratelimit.ts` | Which rate limits apply to a request and under which key |
 | `src/lib/r2.ts` | (0.12.4) `deleteKeys`: R2 deletes in slices of 1000 (the binding's per-call maximum) |
-| `src/lib/limits.ts` | (0.12.9) `tripLimit`: 200 trips per sign-in (service tokens none; `TRIP_LIMIT` overrides for local/CI) |
+| `src/lib/limits.ts` | (0.12.9) `tripLimit`: 200 trips per sign-in (the test token none; `TRIP_LIMIT` overrides for local/CI) |
 | `src/env-extra.d.ts` | `Env` additions wrangler types can't see (`VAPID_PRIVATE_KEY` secret, `SCAN_FAKE`) |
 | `src/lib/money.ts` | Equal split, balances (multi-payer, payments), settlement (pure) |
 | `src/lib/split.ts` | Largest-remainder allocation (shares/percent), itemized + service/VAT, fx conversion (BigInt) |
@@ -71,6 +71,8 @@ Worker "share"  (src/index.ts, Hono)    run_worker_first = ["/api/*"], placement
 - `groups(id PK, name, currency, archived_at, created_at, budget)` — `budget` (0006): optional trip budget, minor units; `deleted_at` (0007): in the bin since (30 days, then the daily job removes it);
   `start_date`, `end_date` (0008): optional trip dates `YYYY-MM-DD`; `created_by` (0011): creator's sign-in, for the
   200-trips-per-sign-in cap (`src/lib/limits.ts`, checked inside the insert; NULL on trips made before 0.12.9)
+- `link_guard(never)` (0012): never holds a row; `keepsALink` inserts into it (CHECK `last_link` fails) when an unlink
+  or removal would leave a trip with nobody linked, rolling that batch back (ISSUES #68)
 - `members(id PK, group_id FK, name, promptpay, email, position, created_at)` unique `(group_id, lower(name))`,
   unique `(group_id, email)` where set; index on `email` (my trips). `email` = linked identity (0004).
   `seen_at` (0007): when that identity first opened the trip — after that only they can change `email`.

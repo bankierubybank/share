@@ -48,6 +48,10 @@
     "ACCESS_AUD": "41642e58f024d0c0fa8bdc766ff86e500c26dcc2cdda30dd2faa6e6144ca6e60",
     // Web Push (v0.11): public half of the VAPID key pair (scripts/vapid-keys.mjs). The private half is a secret:
     // `npx wrangler secret put VAPID_PRIVATE_KEY`. Without it, notifications are simply off.
+    // (0.12.10, ISSUES #52) SHA-256 of the test automation's identity ("svc:<client id>" of Access service token
+    // share-tests). Only that token skips rate limits and the trip cap; other service tokens count like people.
+    // A hash, so the client id stays out of this public repo. Rotating the token: update it (docs/ACCESS.md).
+    "TEST_TOKEN_SHA256": "91b7c8c67b7852a4b1e4e6e1bb87886db7f85a08150b16daa0b9f309021fcaf8",
     "VAPID_PUBLIC_KEY": "BCxpMX99NFAGap5GDDo61qR13hI96Q3ZX8jNSGp3qGoG9ZYq5T3bQyNqyN7HV26DErKx1fPL5oYq31LZAE_tH-A"
   },
   "observability": { "enabled": true }

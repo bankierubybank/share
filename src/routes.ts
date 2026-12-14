@@ -20,12 +20,13 @@ import { pushInBackground, registerV11 } from "./routes-v11";
 import { registerV12, templateView } from "./routes-v12";
 
 /** `identity`: verified caller (src/lib/identity.ts), set by src/index.ts; null = unknown → 401 on trip routes. */
-export type AppEnv = { Bindings: Env; Variables: { identity: string | null } };
+/** `testToken`: the caller is our test automation (no rate limits / trip cap), see isTestToken. */
+export type AppEnv = { Bindings: Env; Variables: { identity: string | null; testToken: boolean } };
 /** `me`: the caller's member id in the group (null only while claiming an unclaimed trip). */
 export type GroupEnv = { Bindings: Env; Variables: { identity: string | null; group: db.Group; me: string | null } };
 type GCtx = Context<GroupEnv>;
 
-export const VERSION = "0.12.9";
+export const VERSION = "0.12.10";
 export const RECEIPT_MAX = 2 * 1024 * 1024;
 const PURGE_DAYS = 30;
 /** Days a deleted trip stays in the bin (v0.10). */
@@ -154,7 +155,7 @@ api.post("/groups", async (c) => {
   const identity = c.get("identity");
   if (!identity) return noIdentity(c);
   const input = parseNewGroup(await readJson(c));
-  const limit = tripLimit(c.env, identity);
+  const limit = tripLimit(c.env, c.get("testToken"));
   let out;
   try {
     // Still one round trip: the limit is checked inside the insert; over it, the batch fails and nothing is written.
@@ -335,6 +336,7 @@ g.patch("/members/:mid", async (c) => {
     if (patch.email !== undefined && member.email !== before) await notifyAdded(c, member.email);
     return c.json({ member });
   } catch (e) {
+    if (db.isLastLink(e)) return lastLink(c); // another unlink got there first (ISSUES #68)
     if (isUnique(e)) return memberConflict(c, e);
     throw e;
   }
@@ -352,7 +354,12 @@ g.post("/leave", async (c) => {
   const [members, bills] = await Promise.all([db.listMembers(c.env.DB, gid), db.listBills(c.env.DB, gid)]);
   const net = summaryOf(members, bills).balances.find((b) => b.memberId === me)?.net ?? 0;
   if (net !== 0) return c.json({ error: { code: "unsettled", message: "settle up before leaving this trip", net } }, 409);
-  await db.leaveTrip(c.env.DB, gid, me, actor(c));
+  try {
+    await db.leaveTrip(c.env.DB, gid, me, actor(c));
+  } catch (e) {
+    if (db.isLastLink(e)) return apiError(c, 409, "last_link", "you're the only one who can open this trip; delete it instead");
+    throw e;
+  }
   return c.body(null, 204);
 });
 
@@ -367,7 +374,13 @@ g.delete("/members/:mid", async (c) => {
   if (await db.memberInUse(c.env.DB, gid, mid))
     return apiError(c, 409, "conflict", "member is used by bills or recurring bills; change those first");
   if (await wouldUnlinkLast(c, mid)) return lastLink(c);
-  const r = await db.deleteMember(c.env.DB, gid, mid, actor(c));
+  let r;
+  try {
+    r = await db.deleteMember(c.env.DB, gid, mid, actor(c));
+  } catch (e) {
+    if (db.isLastLink(e)) return lastLink(c);
+    throw e;
+  }
   if (!r.ok) return apiError(c, 404, "not_found", "member not found");
   await stripMemberFromSubgroups(c.env.DB, gid, mid);
   await deleteKeys(c.env.RECEIPTS, r.receiptKeys);

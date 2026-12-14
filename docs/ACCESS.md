@@ -7,6 +7,10 @@
    - Zero Trust → Access → Service Auth → Service Tokens → *Create* (name `share-tests`).
    - Copy Client ID + Secret into `.env.test` (template: `.env.test.example`; git-ignored).
    - On the app add policy "Tests": Action **Service Auth**, Include **Service Token = share-tests**.
+   - (0.12.10) Only this token skips rate limits and the trip cap. It is recognised by `TEST_TOKEN_SHA256` in
+     `wrangler.jsonc` = SHA-256 (hex) of `svc:<client id>`. After creating or rotating the token, update it:
+     `node -e 'console.log(require("crypto").createHash("sha256").update("svc:"+process.argv[1]).digest("hex"))' <client id>`
+     then deploy. A wrong value means the prod suites get rate-limited (429s), nothing worse.
 3. **In-Worker JWT verification — required since v0.4** (the verified identity decides which trips you see).
    - Set in `wrangler.jsonc` → `vars`: `ACCESS_TEAM_DOMAIN` (`bankierubybank.cloudflareaccess.com`) and `ACCESS_AUD`
      (the app's AUD tag, app → Overview). Both are set. If the Access app is ever re-created, the AUD changes:

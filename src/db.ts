@@ -231,10 +231,16 @@ export async function linkMe(
       .run();
     if (!r.meta.changes) return "race";
   } else {
-    await db.batch([
-      db.prepare("UPDATE members SET email = NULL, seen_at = NULL WHERE id = ? AND group_id = ?").bind(meId, gid),
-      db.prepare(`UPDATE members SET email = ?, seen_at = ${NOW} WHERE id = ? AND group_id = ? AND email IS NULL`).bind(identity, mid, gid),
-    ]);
+    try {
+      await db.batch([
+        db.prepare("UPDATE members SET email = NULL, seen_at = NULL WHERE id = ? AND group_id = ?").bind(meId, gid),
+        db.prepare(`UPDATE members SET email = ?, seen_at = ${NOW} WHERE id = ? AND group_id = ? AND email IS NULL`).bind(identity, mid, gid),
+        keepsALink(db, gid), // the target got taken meanwhile: don't leave me unlinked with nobody else
+      ]);
+    } catch (e) {
+      if (isLastLink(e)) return "taken";
+      throw e;
+    }
   }
   await logActivity(db, gid, actor, "member.link", mid, { name: target.name }).run();
   return "ok";
@@ -351,6 +357,14 @@ export async function addMember(
   return { id, name, promptpay, email };
 }
 
+/**
+ * Last statement of any batch that unlinks or removes a person (0.12.10, ISSUES #68): fails (CHECK `last_link`) and
+ * rolls the batch back if the trip would be left with nobody linked. See migrations/0012_link_guard.sql.
+ */
+export const keepsALink = (db: D1Database, gid: string) =>
+  db.prepare("INSERT INTO link_guard (never) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM members WHERE group_id = ? AND email IS NOT NULL)").bind(gid);
+export const isLastLink = (e: unknown) => e instanceof Error && /last_link/.test(e.message);
+
 export async function updateMember(
   db: D1Database, gid: string, mid: string, patch: { name?: string; promptpay?: string | null; email?: string | null }, actor: string | null,
 ): Promise<Member | null> {
@@ -370,6 +384,7 @@ export async function updateMember(
   if (after.promptpay !== before.promptpay) stmts.push(logActivity(db, gid, actor, "member.promptpay", mid, { name: after.name, set: after.promptpay !== null }));
   // The address itself stays out of the activity log.
   if (after.email !== before.email) stmts.push(logActivity(db, gid, actor, "member.email", mid, { name: after.name, set: after.email !== null }));
+  if (before.email !== null && after.email === null) stmts.push(keepsALink(db, gid));
   await db.batch(stmts);
   return after;
 }
@@ -380,6 +395,7 @@ export async function leaveTrip(db: D1Database, gid: string, mid: string, actor:
     db.prepare("UPDATE members SET email = NULL, seen_at = NULL WHERE id = ? AND group_id = ?").bind(mid, gid),
     db.prepare("INSERT INTO activity (id, group_id, actor, action, entity_id, detail) SELECT ?, ?, ?, 'member.leave', id, json_object('name', name) FROM members WHERE id = ? AND group_id = ?")
       .bind(entityId(), gid, actor, mid, gid),
+    keepsALink(db, gid),
   ]);
 }
 
@@ -432,6 +448,7 @@ export async function deleteMember(db: D1Database, gid: string, mid: string, act
     db.prepare("DELETE FROM recurrences WHERE group_id = ? AND active = 0 AND instr(template, ?) > 0").bind(gid, mid),
     db.prepare("DELETE FROM members WHERE id = ? AND group_id = ?").bind(mid, gid),
     logActivity(db, gid, actor, "member.remove", mid, { name: m.name }),
+    keepsALink(db, gid),
   ]);
   return { ok: true, receiptKeys: results.map((r) => r.receipt_key) };
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.10 — 2026-12-15
+
+Security audit run 1 is now closed.
+
+- **A trip can't lose its last linked person, even with two removals at once** (lead 5, ISSUES #68): leaving,
+  clearing your email and removing a person all end their write with a guard (`link_guard`, migration 0012) that
+  rolls the whole change back if nobody linked would be left; the loser gets `409 last_link`. New tests reproduce the
+  race (two people leaving at the same moment): before this, both succeeded and the trip became claimable.
+- **Only the test service token skips rate limits and the trip cap** (ISSUES #52): it is recognised by a SHA-256 of
+  its identity (`TEST_TOKEN_SHA256` in `wrangler.jsonc`; the client id stays out of the repo). Any other service
+  token is limited like a person.
+
 ## 0.12.9 — 2026-12-14
 
 Closes the last two confirmed leads of security audit run 1 (lead 5, ISSUES #68, was never reproduced and stays open).

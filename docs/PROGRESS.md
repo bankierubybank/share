@@ -2,10 +2,10 @@
 
 _Last updated: 2026-12-03_
 
-## Status: v0.12.9 (trip cap per sign-in, move/merge email fix; audit run 1: only #68 left) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 3f10bdf3)
+## Status: v0.12.10 (last-link guard, test-token-only exemptions; audit run 1 closed) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 69420bf1)
 
-Local 2026-12-14 (0.12.9): unit 211, integration 239, system 36, security 122 (+2 prod-only), E2E 502 (+3 skipped) on 5 browsers (Firefox back), rate limit 1 — green.
-Prod 2026-12-14 (3f10bdf3): system 36, security 115 (+9 local-only), E2E 182 (+20 local-only; Chromium + iPhone), rate limit 1 — green.
+Local 2026-12-15 (0.12.10): unit 214, integration 243, system 36, security 122 (+2 prod-only), E2E 502 (+3 skipped) on 5 browsers (Firefox back), rate limit 1 — green.
+Prod 2026-12-15 (69420bf1): system 36, security 115 (+9 local-only), E2E 182 (+20 local-only; Chromium + iPhone), rate limit 1 — green.
 
 | Area | State |
 |------|-------|
@@ -32,8 +32,8 @@ Prod 2026-12-14 (3f10bdf3): system 36, security 115 (+9 local-only), E2E 182 (+2
   linked people can open it). "Khao Sok" was claimed 2026-10-27 as "Bank". Then add the others' emails under People.
 - Decide the Access policy for invitees (docs/ACCESS.md → Invite links): an invite link doesn't get anyone past Access.
 - **Rotate Access service token `share-tests`** (ISSUES #9). Old token was sent to Google Fonts hosts
-  by the E2E setup (fixed in 0.1.1). Low risk; deferred by owner. After rotating: update `.env.test`,
-  run `npm run test:prod` to confirm, then mark #9 closed.
+  by the E2E setup (fixed in 0.1.1). Low risk; deferred by owner. After rotating: update `.env.test` and
+  `TEST_TOKEN_SHA256` in `wrangler.jsonc` (docs/ACCESS.md step 2), deploy, run `npm run test:prod`, mark #9 closed.
 - Add the 3 Actions secrets + Settings from `docs/CI.md` (steps 3–5) — checked 2026-10-30: the repo has none yet, so
   `deploy` fails at its first Cloudflare step after each green `ci` (no harm, nothing deployed).
 - Checked 2026-10-30: the Worker has no secrets yet (`VAPID_PRIVATE_KEY` above still to do). Re-checked 2026-12-03:

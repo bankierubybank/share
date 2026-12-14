@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { api, apiError, RECEIPT_MAX, scheduledMaintenance, type AppEnv } from "./routes";
 import { ValidationError } from "./lib/validate";
 import { verifyAccessJwt } from "./lib/access";
-import { devIdentity, identityFromClaims, isDevIdentity } from "./lib/identity";
+import { devIdentity, identityFromClaims, isDevIdentity, isTestToken } from "./lib/identity";
 import { readLimited } from "./lib/body";
 import { timedD1 } from "./lib/dbtiming";
 import { ratePlan } from "./lib/ratelimit";
@@ -49,12 +49,15 @@ app.use("*", async (c, next) => {
 app.use("*", async (c, next) => {
   const team = c.env.ACCESS_TEAM_DOMAIN;
   const aud = c.env.ACCESS_AUD;
+  c.set("testToken", false);
   if (isDevIdentity(c.env)) {
     c.set("identity", devIdentity(c.req.raw));
   } else if (team && aud) {
     const claims = await verifyAccessJwt(c.req.header("Cf-Access-Jwt-Assertion"), team, aud);
     if (!claims) return apiError(c, 401, "unauthorized", "valid Cloudflare Access token required");
-    c.set("identity", identityFromClaims(claims));
+    const identity = identityFromClaims(claims);
+    c.set("identity", identity);
+    c.set("testToken", await isTestToken(identity, c.env.TEST_TOKEN_SHA256));
   } else {
     c.set("identity", null);
   }
@@ -65,6 +68,7 @@ app.use("*", async (c, next) => {
 app.use("/api/*", async (c, next) => {
   const { key, link } = ratePlan(
     c.get("identity"), c.req.header("CF-Connecting-IP") ?? null, c.req.path, c.req.header("X-Test-Rate-Key") ?? null, isDevIdentity(c.env),
+    c.get("testToken") === true,
   );
   if (key === null) return next();
   const limiters = link ? [c.env.API_LIMIT, c.env.LINK_LIMIT] : [c.env.API_LIMIT];

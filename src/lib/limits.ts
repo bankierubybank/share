@@ -2,12 +2,12 @@
 export const TRIP_LIMIT = 200;
 
 /**
- * The trip limit for this caller, or null for none. Service tokens (`svc:…`, our test automation; users can't get
- * one) have none, as with rate limits. `TRIP_LIMIT` (env) overrides the number — local and CI runs raise it, because
- * their test identity keeps the trips earlier runs made.
+ * The trip limit for this caller, or null for none. Only our test automation's service token has none (0.12.10: not
+ * every service token), as with rate limits. `TRIP_LIMIT` (env) overrides the number — local and CI runs raise it,
+ * because their test identity keeps the trips earlier runs made.
  */
-export function tripLimit(env: { TRIP_LIMIT?: string }, identity: string): number | null {
-  if (identity.startsWith("svc:")) return null;
+export function tripLimit(env: { TRIP_LIMIT?: string }, testToken: boolean): number | null {
+  if (testToken) return null;
   const n = Number(env.TRIP_LIMIT);
   return Number.isInteger(n) && n > 0 ? n : TRIP_LIMIT;
 }
