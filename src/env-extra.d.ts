@@ -5,4 +5,6 @@ interface Env {
   VAPID_PRIVATE_KEY?: string;
   /** "1" = canned receipt scans (local dev / tests). Never set on prod. */
   SCAN_FAKE?: string;
+  /** Trips one sign-in may create (default TRIP_LIMIT in src/lib/limits.ts). Local/CI runs raise it: their test identity keeps its trips. */
+  TRIP_LIMIT?: string;
 }

@@ -10,6 +10,7 @@ import { actorLabel } from "./lib/identity";
 import { runBackup } from "./backup";
 import { readLimited } from "./lib/body";
 import { deleteKeys } from "./lib/r2";
+import { tripLimit } from "./lib/limits";
 import { registerSocial } from "./routes-social";
 import { registerInvites } from "./routes-invite";
 import { stripMemberFromSubgroups } from "./db-social";
@@ -24,7 +25,7 @@ export type AppEnv = { Bindings: Env; Variables: { identity: string | null } };
 export type GroupEnv = { Bindings: Env; Variables: { identity: string | null; group: db.Group; me: string | null } };
 type GCtx = Context<GroupEnv>;
 
-export const VERSION = "0.12.8";
+export const VERSION = "0.12.9";
 export const RECEIPT_MAX = 2 * 1024 * 1024;
 const PURGE_DAYS = 30;
 /** Days a deleted trip stays in the bin (v0.10). */
@@ -153,7 +154,16 @@ api.post("/groups", async (c) => {
   const identity = c.get("identity");
   if (!identity) return noIdentity(c);
   const input = parseNewGroup(await readJson(c));
-  const out = await db.createGroup(c.env.DB, input.name, input.currency, input.members, input.me, identity, actorLabel(identity));
+  const limit = tripLimit(c.env, identity);
+  let out;
+  try {
+    // Still one round trip: the limit is checked inside the insert; over it, the batch fails and nothing is written.
+    out = await db.createGroup(c.env.DB, input.name, input.currency, input.members, input.me, identity, actorLabel(identity), limit);
+  } catch (e) {
+    if (limit !== null && (await db.tripsCreatedBy(c.env.DB, identity)) >= limit)
+      return apiError(c, 409, "limit", `you can have at most ${limit} trips you created (the bin counts) — delete some first`);
+    throw e;
+  }
   return c.json({ ...out, me: out.members[input.me].id }, 201);
 });
 

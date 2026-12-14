@@ -3,10 +3,11 @@ import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { runBackup } from "../../src/backup";
 import { scheduledMaintenance } from "../../src/routes";
+import { TRIP_LIMIT } from "../../src/lib/limits";
 
 // Security audit run-1, leads 6–11 (ISSUES #70–#75): all six held on local workerd / D1 / R2 (2026-12-04).
-// Leads 9, 10, 11 fixed in 0.12.4, lead 7 in 0.12.7 (backup streams: test/integration/backup-stream.test.ts);
-// 6 and 8 still assert today's behaviour — flip when fixed.
+// Leads 9, 10, 11 fixed in 0.12.4, lead 7 in 0.12.7 (backup streams: test/integration/backup-stream.test.ts),
+// leads 6 and 8 in 0.12.9. These keep them fixed.
 
 async function call(who: string, method: string, path: string, body?: unknown, raw?: string) {
   const headers: Record<string, string> = { "Cf-Access-Authenticated-User-Email": who };
@@ -24,8 +25,8 @@ async function trip(who: string, name: string, members: string[]) {
   return { gid: r.json.group.id as string, ids: (r.json.members as { id: string }[]).map((m) => m.id) };
 }
 
-describe("lead 6: move/merge carries source creators' / commenters' emails into the target trip", () => {
-  it("a bill made and commented on by someone no longer linked keeps their email after a move", async () => {
+describe("lead 6 (fixed 0.12.9): move/merge carried source creators' / commenters' emails into the target trip", () => {
+  it("a bill made and commented on by someone no longer linked loses their email on a move; linked people keep theirs", async () => {
     const M = "l6m@x.io", SAM = "l6sam@x.io", X = "l6x@x.io";
     const mine = await trip(M, "Mine6", ["M", "Sam"]);
     const [mM, mSam] = mine.ids;
@@ -34,6 +35,7 @@ describe("lead 6: move/merge carries source creators' / commenters' emails into 
     expect(b.status).toBe(201);
     const bid = b.json.bill.id as string;
     expect((await call(SAM, "POST", `/api/groups/${mine.gid}/bills/${bid}/comments`, { body: "hi" })).status).toBe(201);
+    expect((await call(M, "POST", `/api/groups/${mine.gid}/bills/${bid}/comments`, { body: "mine" })).status).toBe(201);
     // Sam unlinks themself (allowed: own person). Since 0.12.2 a linked Sam would block the move (others_linked).
     expect((await call(SAM, "PATCH", `/api/groups/${mine.gid}/members/${mSam}`, { email: null })).status).toBe(200);
 
@@ -46,9 +48,10 @@ describe("lead 6: move/merge carries source creators' / commenters' emails into 
     const moved = seen.json.bills.find((x: { id: string }) => x.id === bid);
     const comments = (await call(X, "GET", `/api/groups/${theirs.gid}/bills/${bid}/comments`)).json.comments;
     console.log("lead 6:", { createdBy: moved.createdBy, commentActor: comments[0]?.actor });
-    // X was never in Mine and Sam isn't linked anywhere X can see — yet X reads Sam's sign-in email.
-    expect(moved.createdBy).toBe(SAM);
-    expect(comments[0].actor).toBe(SAM);
+    // Before 0.12.9 X (never in Mine) read Sam's sign-in email here. M is linked in Theirs: M's stays.
+    expect(moved.createdBy).toBeNull();
+    expect(comments.map((x: { body: string; actor: string | null }) => [x.body, x.actor])).toEqual([["hi", null], ["mine", M]]);
+    expect(JSON.stringify(seen.json)).not.toContain(SAM);
   });
 });
 
@@ -75,13 +78,65 @@ describe("lead 7 (fixed 0.12.7): how big one bill gets — the backup used to ho
   });
 });
 
-describe("lead 8: no per-identity cap on trips", () => {
-  it("one identity creates 25 trips in a row: all 201", async () => {
-    const codes = new Set<number>();
-    for (let i = 0; i < 25; i++) codes.add((await call("l8@x.io", "POST", "/api/groups", { name: `T8 ${i}`, currency: "THB", members: ["A"] })).status);
-    console.log("lead 8:", [...codes]);
-    expect([...codes]).toEqual([201]);
+describe("lead 6 (fixed 0.12.9): merge", () => {
+  it("merging drops the emails of people not linked in the target, keeps the others; the target's own bills untouched", async () => {
+    const M = "l6bm@x.io", SAM = "l6bsam@x.io", X = "l6bx@x.io", GONE = "l6bgone@x.io";
+    const src = await trip(M, "Src6", ["M", "Sam"]);
+    expect((await call(M, "PATCH", `/api/groups/${src.gid}/members/${src.ids[1]}`, { email: SAM })).status).toBe(200);
+    const sb = (await call(SAM, "POST", `/api/groups/${src.gid}/bills`, { description: "Boat", amount: 600, paidBy: src.ids[1], date: "2026-10-02", category: "transport", split: { mode: "equal", members: src.ids } })).json.bill.id;
+    const mb = (await call(M, "POST", `/api/groups/${src.gid}/bills`, { description: "Food", amount: 400, paidBy: src.ids[0], date: "2026-10-02", category: "food", split: { mode: "equal", members: src.ids } })).json.bill.id;
+    expect((await call(SAM, "POST", `/api/groups/${src.gid}/bills/${mb}/comments`, { body: "yum" })).status).toBe(201);
+    expect((await call(SAM, "PATCH", `/api/groups/${src.gid}/members/${src.ids[1]}`, { email: null })).status).toBe(200);
+
+    const dst = await trip(X, "Dst6", ["X", "M", "Gone"]);
+    expect((await call(X, "PATCH", `/api/groups/${dst.gid}/members/${dst.ids[1]}`, { email: M })).status).toBe(200);
+    expect((await call(X, "PATCH", `/api/groups/${dst.gid}/members/${dst.ids[2]}`, { email: GONE })).status).toBe(200);
+    const own = (await call(GONE, "POST", `/api/groups/${dst.gid}/bills`, { description: "Own", amount: 300, paidBy: dst.ids[2], date: "2026-10-03", category: "food", split: { mode: "equal", members: dst.ids } })).json.bill.id;
+    expect((await call(GONE, "PATCH", `/api/groups/${dst.gid}/members/${dst.ids[2]}`, { email: null })).status).toBe(200);
+
+    const mg = await call(M, "POST", `/api/groups/${dst.gid}/merge`, { sourceGroupId: src.gid, addMissingMembers: true });
+    expect(mg.status).toBe(200);
+    const seen = (await call(X, "GET", `/api/groups/${dst.gid}`)).json;
+    const by = (id: string) => seen.bills.find((x: { id: string }) => x.id === id).createdBy;
+    expect([by(sb), by(mb)]).toEqual([null, M]);
+    expect(by(own)).toBe(GONE); // the target's own history is not this merge's business
+    const comments = (await call(X, "GET", `/api/groups/${dst.gid}/bills/${mb}/comments`)).json.comments;
+    expect(comments.map((x: { actor: string | null }) => x.actor)).toEqual([null]);
   });
+});
+
+describe("lead 8 (fixed 0.12.9): trips per sign-in are capped", () => {
+  const create = (who: string, name = "T8") => call(who, "POST", "/api/groups", { name, currency: "THB", members: ["A"] });
+  /** Trips `who` created, made directly (no members needed: the cap only counts groups.created_by). */
+  const seed = (who: string, n: number, tag: string) =>
+    env.DB.batch(Array.from({ length: n }, (_, i) =>
+      env.DB.prepare("INSERT INTO groups (id, name, currency, created_by) VALUES (?, 'seed', 'THB', ?)").bind(`${tag}${String(i).padStart(4, "0")}aaaaaaaaaaaaaaaa`.slice(0, 22), who)));
+
+  it("records the creator; the 200th trip is fine, the 201st is 409 limit; the bin counts; deleting for good frees a place", async () => {
+    const W = "l8@x.io";
+    const first = await create(W);
+    expect(first.status).toBe(201);
+    expect((await env.DB.prepare("SELECT created_by FROM groups WHERE id = ?").bind(first.json.group.id).first<{ created_by: string }>())!.created_by).toBe(W);
+    await seed(W, TRIP_LIMIT - 2, "l8s");
+    expect((await create(W)).status).toBe(201); // number 200
+    const over = await create(W);
+    expect(over.status).toBe(409);
+    expect(over.json.error.code).toBe("limit");
+    expect((await create("l8other@x.io")).status).toBe(201); // per sign-in, not global
+
+    expect((await call(W, "DELETE", `/api/groups/${first.json.group.id}`)).status).toBe(204); // → bin
+    expect((await create(W)).status).toBe(409);
+    expect((await call(W, "DELETE", `/api/groups/${first.json.group.id}?forever=1`)).status).toBe(204);
+    expect((await create(W)).status).toBe(201);
+  }, 30_000);
+
+  it("two creates at once for the last place: exactly one gets it", async () => {
+    const W = "l8race@x.io";
+    await seed(W, TRIP_LIMIT - 1, "l8r");
+    const codes = (await Promise.all([create(W, "R1"), create(W, "R2"), create(W, "R3")])).map((r) => r.status).sort();
+    expect(codes).toEqual([201, 409, 409]);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM groups WHERE created_by = ?").bind(W).first<{ n: number }>())!.n).toBe(TRIP_LIMIT);
+  }, 30_000);
 });
 
 describe("lead 9 (fixed 0.12.4): /api/me/overview cost grows with trips other people link me to", () => {

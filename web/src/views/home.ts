@@ -133,7 +133,7 @@ export function renderHome(root: HTMLElement) {
           rememberCurrency(group.currency);
           navigate(`/g/${group.id}`);
         } catch (err) {
-          snackbar(err instanceof ApiError ? err.message : t("home.createFailed"));
+          snackbar(err instanceof ApiError ? (err.code === "limit" ? t("home.tripLimit") : err.message) : t("home.createFailed"));
         } finally {
           createBtn.disabled = false;
         }

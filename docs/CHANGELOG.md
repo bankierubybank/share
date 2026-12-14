@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.9 — 2026-12-14
+
+Closes the last two confirmed leads of security audit run 1 (lead 5, ISSUES #68, was never reproduced and stays open).
+
+- **At most 200 trips per sign-in** (lead 8, ISSUES #72): trips now record who created them (migration 0011,
+  `groups.created_by`). Creating one more than 200 (counting the bin; deleting for good frees a place) gives
+  `409 limit` and a clear message on Home. The check sits inside the insert, so creates at the same moment can't
+  slip past it, and creating a trip is still one database round trip. Service tokens (test automation) have no
+  limit; local and CI runs raise it (`TRIP_LIMIT`) because their test sign-in keeps every run's trips.
+- **Moved and merged bills no longer show emails of people outside the target trip** (lead 6, ISSUES #70): "Added
+  by" and comment authors are cleared for sign-ins not linked in the target; people linked there keep theirs.
+
 ## 0.12.8 — 2026-12-14
 
 - **hono 4 → 5** (Dependabot #8). Checked against the v5 migration guide: only core `hono` is imported (no runtime

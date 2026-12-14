@@ -139,13 +139,24 @@ function toBill(b: BillRow, shares: Share[], payers: Share[]): Bill {
 // ---------- groups ----------
 
 /** The creator (`identity`) is linked to member number `me`. */
+/** Trips this sign-in created that still exist (the bin counts; deleted for good doesn't). */
+export async function tripsCreatedBy(db: D1Database, identity: string): Promise<number> {
+  return (await db.prepare("SELECT COUNT(*) AS n FROM groups WHERE created_by = ?").bind(identity).first<{ n: number }>())!.n;
+}
+
 export async function createGroup(
   db: D1Database, name: string, currency: string, memberNames: string[], me: number, identity: string, actor: string | null,
+  limit: number | null = null,
 ) {
   const gid = groupId();
   const members: Member[] = memberNames.map((n, i) => ({ id: entityId(), name: n, promptpay: null, email: i === me ? identity : null }));
   const r = await db.batch([
-    db.prepare("INSERT INTO groups (id, name, currency) VALUES (?, ?, ?)").bind(gid, name, currency),
+    // 0.12.9 (ISSUES #72): with a limit, the insert only happens while the creator is under it (checked in the same
+    // statement, so two creates at once can't both pass); the members' inserts then fail on the missing trip.
+    limit === null
+      ? db.prepare("INSERT INTO groups (id, name, currency, created_by) VALUES (?, ?, ?, ?)").bind(gid, name, currency, identity)
+      : db.prepare("INSERT INTO groups (id, name, currency, created_by) SELECT ?1, ?2, ?3, ?4 WHERE (SELECT COUNT(*) FROM groups WHERE created_by = ?4) < ?5")
+          .bind(gid, name, currency, identity, limit),
     ...members.map((m, i) =>
       db.prepare(`INSERT INTO members (id, group_id, name, position, email, seen_at) VALUES (?, ?, ?, ?, ?, ${m.email ? NOW : "NULL"})`).bind(m.id, gid, m.name, i, m.email),
     ),

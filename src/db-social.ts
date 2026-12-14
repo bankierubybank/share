@@ -142,6 +142,22 @@ export async function addMembersFor(db: D1Database, gid: string, missing: { id: 
   return { map, stmts };
 }
 
+/**
+ * 0.12.9 (ISSUES #70): "Added by" (`bills.created_by`) and comment `actor` hold sign-in emails. When bills go to
+ * another trip, keep them only for people linked there too — else the target's members would read the email of
+ * someone who isn't in their trip (e.g. left the source). Runs before the bills change trip.
+ * One bill (`billId`), or every live bill of the source (merge).
+ */
+function forgetUnlinked(db: D1Database, toId: string, fromId: string, billId?: string) {
+  const linked = "SELECT email FROM members WHERE group_id = ?1 AND email IS NOT NULL";
+  const bills = billId ? "SELECT id FROM bills WHERE id = ?3 AND group_id = ?2" : "SELECT id FROM bills WHERE group_id = ?2 AND deleted_at IS NULL";
+  const binds = billId ? [toId, fromId, billId] : [toId, fromId];
+  return [
+    db.prepare(`UPDATE bills SET created_by = NULL WHERE id IN (${bills}) AND created_by NOT IN (${linked})`).bind(...binds),
+    db.prepare(`UPDATE bill_comments SET actor = NULL WHERE bill_id IN (${bills}) AND actor NOT IN (${linked})`).bind(...binds),
+  ];
+}
+
 /** Statements that move one live bill (with its payers, shares and comments) to another group, remapping member ids. */
 export function moveBillStatements(
   db: D1Database, from: Group, to: Group, bills: Bill[], map: ReadonlyMap<string, string>, actor: string | null,
@@ -150,6 +166,7 @@ export function moveBillStatements(
   const stmts: D1PreparedStatement[] = [];
   for (const b of bills) {
     stmts.push(
+      ...forgetUnlinked(db, to.id, from.id, b.id),
       db.prepare("UPDATE bills SET group_id = ?, paid_by = ?, split_json = ?, recurrence_id = NULL WHERE id = ? AND group_id = ?")
         .bind(to.id, m(b.payers[0].memberId), JSON.stringify(remapSplit(b.split, map)), b.id, from.id),
       db.prepare("DELETE FROM bill_payers WHERE bill_id = ?").bind(b.id),
@@ -179,6 +196,7 @@ export function mergeStatements(db: D1Database, from: Group, to: Group, map: Rea
        FROM bills WHERE group_id = ?1 AND deleted_at IS NULL ORDER BY date, created_at`,
     ).bind(from.id, gid, actor, name);
   const stmts: D1PreparedStatement[] = [
+    ...forgetUnlinked(db, to.id, from.id),
     act(from.id, "bill.moveOut", "to", to.name),
     act(to.id, "bill.moveIn", "from", from.name),
     // Comment authors are members of the old group: keep the text, drop the link.

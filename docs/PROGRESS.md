@@ -2,10 +2,10 @@
 
 _Last updated: 2026-12-03_
 
-## Status: v0.12.8 (hono 5 + dependency updates) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 9e8f2e4c)
+## Status: v0.12.9 (trip cap per sign-in, move/merge email fix; audit run 1: only #68 left) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 3f10bdf3)
 
-Local 2026-12-14 (0.12.8): unit 210, integration 237, system 36, security 122 (+2 prod-only), E2E 502 (+3 skipped) on 5 browsers (Firefox back), rate limit 1 — green.
-Prod 2026-12-14 (9e8f2e4c): system 36, security 115 (+9 local-only), E2E 182 (+20 local-only; Chromium + iPhone), rate limit 1 — green.
+Local 2026-12-14 (0.12.9): unit 211, integration 239, system 36, security 122 (+2 prod-only), E2E 502 (+3 skipped) on 5 browsers (Firefox back), rate limit 1 — green.
+Prod 2026-12-14 (3f10bdf3): system 36, security 115 (+9 local-only), E2E 182 (+20 local-only; Chromium + iPhone), rate limit 1 — green.
 
 | Area | State |
 |------|-------|
