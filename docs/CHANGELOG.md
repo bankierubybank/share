@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.8 — 2026-12-14
+
+- **hono 4 → 5** (Dependabot #8). Checked against the v5 migration guide: only core `hono` is imported (no runtime
+  adapters, signed cookies, `app.mount`, `routePath` or no-key `c.req.query()`); `/api/*` and `*` routes behave the
+  same (full gate green). `c.req.json()` is now `unknown` — `readJson` already returned `unknown`.
+- **Minor/patch group** (Dependabot #6, 9 updates): runtime `jose` 6.3.1, `@material-symbols/svg-400` 0.50.0,
+  `@fontsource/roboto` 5.3.1; tooling Playwright 1.66 (Firefox 162), wrangler 4.173.1, vite 8.4.2,
+  `@cloudflare/vitest-plugin` 1.11.3. No code changes.
+
 ## 0.12.7 — 2026-12-13
 
 - **Nightly backup no longer holds the whole database in memory** (audit lead 7, ISSUES #71): rows are read 200 at
