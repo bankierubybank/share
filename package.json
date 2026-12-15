@@ -1,6 +1,6 @@
 {
   "name": "share",
-  "version": "0.12.11",
+  "version": "0.12.12",
   "private": true,
   "type": "module",
   "description": "Bill-splitting web app (Splitwise/KittySplit style) on Cloudflare Workers + D1",
@@ -10,6 +10,7 @@
     "db:migrate:local": "wrangler d1 migrations apply share-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply share-db --remote",
     "db:verify": "bash scripts/verify-migration.sh",
+    "db:drill": "node scripts/restore-drill.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.web.json",
     "test:unit": "vitest run --config vitest.unit.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",

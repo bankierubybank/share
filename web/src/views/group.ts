@@ -10,6 +10,7 @@ import "@material/web/progress/circular-progress.js";
 import "@material/web/tabs/tabs.js";
 import "@material/web/tabs/primary-tab.js";
 
+import { formatDay } from "../dates";
 import { api, ApiError, type Activity, type Bill, type BillCategory, type BillTemplate, type Contact, type CustomCategory, type Group, type InviteStatus, type Member, type Recurrence, type Subgroup, type Summary, type TripPage } from "../api";
 import { clear, h, icon, snackbar } from "../dom";
 import { confirmDialog, openDialog, type MdDialog } from "../dialogs";
@@ -1374,8 +1375,7 @@ function initial(name: string) {
 }
 
 function formatDate(iso: string) {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  return formatDay(iso, locale());
 }
 
 function relTime(iso: string) {

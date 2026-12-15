@@ -1,4 +1,5 @@
 import { api, ApiError, type MyGroup, type Overview } from "../api";
+import { formatDay } from "../dates";
 import { clear, h, icon, snackbar } from "../dom";
 import { CURRENCIES, defaultCurrency, formatMoney, rememberCurrency } from "../money";
 import { forgetGroup, pinnedTrips, recentGroups, setTripSort, togglePin, tripSort, type RecentGroup, type TripSort } from "../store";
@@ -293,7 +294,7 @@ export function renderHome(root: HTMLElement) {
   /** Trips in the bin (v0.10): Restore for anyone in them; Delete forever (two taps) only when I'm alone in it. */
   const binCard = (trips: Awaited<ReturnType<typeof api.deletedTrips>>["trips"]) => {
     if (!trips.length) return h("div", { hidden: true });
-    const day = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short" });
+    const day = (iso: string) => formatDay(iso, locale(), { weekday: false });
     return h("section", { class: "card bin", dataset: { testid: "bin-card" }, "aria-labelledby": "bin-title" },
       h("h2", { class: "md-typescale-title-medium", id: "bin-title" }, t("bin.title")),
       h("p", { class: "md-typescale-body-small muted" }, t("bin.help")),

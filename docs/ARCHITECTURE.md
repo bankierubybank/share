@@ -64,7 +64,7 @@ Worker "share"  (src/index.ts, Hono)    run_worker_first = ["/api/*"], placement
 | `test/system` | Full HTTP API flows vs running server (`TARGET_URL`) |
 | `test/security` | Headers, injection, validation, auth, IDOR vs running server |
 | `test/e2e` | Playwright UI flows (`fixtures.ts` attaches Access token to app origin only); projects = chromium, firefox, webkit, Pixel 7, iPhone 14 (compatibility); `a11y.spec.ts` = axe checks |
-| `scripts/` | `test-local.sh`, `test-prod.sh`, `ship.sh`, `verify-migration.sh` (+ `migration-seed.sql`), `restore-backup.mjs`, `render-icons.mjs` (PWA PNGs), `vapid-keys.mjs` (one-off key pair), `scan-lab/` (scan prompt lab, never deployed) |
+| `scripts/` | `test-local.sh`, `test-prod.sh`, `ship.sh`, `verify-migration.sh` (+ `migration-seed.sql`), `restore-backup.mjs` + `restore-drill.mjs` (`npm run db:drill`), `render-icons.mjs` (PWA PNGs), `vapid-keys.mjs` (one-off key pair), `scan-lab/` (scan prompt lab, never deployed) |
 
 ## Data model (D1 / SQLite)
 
@@ -179,6 +179,9 @@ batches far more (ISSUES #28). Rules:
 - **Push** (`pushInBackground` in `src/routes-v11.ts`): one helper for every notice (bill, comment, "added you");
   `only` = one identity's browsers. Topic = hash of the trip id (0.11.2).
 - **Retention**: `pruneActivity` (2 years), `pruneBackups` also handles `predeploy/` (30 days, newest 3 kept).
+- **Restore drill** (0.12.12, `npm run db:drill`): newest backup → fresh local D1 (temp `--persist-to`, all
+  migrations) → INSERTs → per-table counts vs the file + `foreign_key_check` + `quick_check` (D1 refuses
+  `integrity_check` and a UNION of many SELECTs). Run it after any migration that adds a table, and monthly.
 - **Home prefs** (`web/src/store.ts`): pins + sort in localStorage (`share.pins`, `share.tripSort`) — conveniences only.
 - **Whose local data** (0.12.11, `web/src/session.ts`): `share.who` holds the last `X-Share-Who`; a different one
   wipes every per-person `share.*` key (recents, `page:`/`outbox:`/`lastPayer:` per trip, pins; `viewAs:` in

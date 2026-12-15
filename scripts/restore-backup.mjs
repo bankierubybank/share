@@ -6,6 +6,8 @@
 //   # restore into an EMPTY database that has all migrations applied, e.g. a new one:
 //   npx wrangler d1 execute <db> --remote --file restore.sql
 //
+// The file may arrive already un-gzipped (R2 serves it with Content-Encoding: gzip), so gzip is sniffed, not
+// guessed from the name.
 // Rows are inserted parents-first: in the file's own table order, which is BACKUP_TABLES in src/backup.ts.
 import fs from "node:fs";
 import zlib from "node:zlib";
@@ -16,7 +18,7 @@ if (!input) {
   process.exit(1);
 }
 const raw = fs.readFileSync(input);
-const file = JSON.parse((input.endsWith(".gz") ? zlib.gunzipSync(raw) : raw).toString("utf8"));
+const file = JSON.parse((raw[0] === 0x1f && raw[1] === 0x8b ? zlib.gunzipSync(raw) : raw).toString("utf8"));
 if (file.version !== 1) throw new Error(`unsupported backup version ${file.version}`);
 
 // Every table in the file (a fixed list here once missed categories and bill_templates, added in later versions).

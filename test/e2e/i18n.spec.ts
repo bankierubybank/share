@@ -48,9 +48,11 @@ test("switch to Thai and back; amounts stay formatted", async ({ page }) => {
   await saveBill(page);
   await expect(page.getByTestId("bill-item").filter({ hasText: "Dinner" }).first()).toContainText("จ่าย");
 
-  // Dates use the Thai (Buddhist) calendar; amounts keep decimals.
+  // Dates are in Thai, without the year for this year's bills (0.12.12; the Buddhist year of older bills is checked
+  // in test/unit/web/dates.test.ts); amounts keep decimals.
   await showPanel(page, "bills");
-  await expect(page.getByTestId("bills-list")).toContainText(String(new Date().getFullYear() + 543));
+  await expect(page.getByTestId("bills-list")).toContainText(new Date().toLocaleDateString("th-TH", { month: "short" }));
+  await expect(page.getByTestId("bills-list")).not.toContainText(String(new Date().getFullYear() + 543));
   await expect(page.getByTestId("total-spent")).toContainText("300.00");
 
   // Summary

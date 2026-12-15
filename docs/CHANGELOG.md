@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.12 — 2026-12-15
+
+- **Restore drill** (`npm run db:drill`, `scripts/restore-drill.mjs`): fetches the newest nightly backup from R2
+  (or a given day / file), restores it into a brand-new local D1 with every migration applied, and compares the row
+  count of each table with the file, then runs `PRAGMA foreign_key_check` and `quick_check`. It prints only table
+  names and counts, warns when the newest backup is over 36 h old, and deletes everything it fetched or created.
+  First run on prod's 2026-12-15 backup: 11 tables, 328 rows, all back, no broken references.
+- `restore-backup.mjs` now detects gzip from the file's bytes: R2 serves backups with `Content-Encoding: gzip`, so
+  `wrangler r2 object get` saves them already unzipped under a `.json.gz` name, and the old name-based check
+  failed with "incorrect header check".
+- **Bill dates show the year only when it isn't this year** (UI review #20): "Tue 15 Dec" for this year,
+  "Tue 30 Dec 2025" otherwise (Thai: Buddhist year). Same for the bill list headers, search results, the next
+  repeat date and the bin's "deleted" dates (`web/src/dates.ts`).
+
 ## 0.12.11 — 2026-12-15
 
 Closes ISSUES #52 (the 0.10 review's tech debt).
