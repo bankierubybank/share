@@ -27,7 +27,7 @@ export async function confirmDialog(title: string, text: string, confirmLabel = 
     h(
       "div",
       { slot: "actions" },
-      h("md-text-button", { onclick: () => d.close("cancel") }, t("common.cancel")),
+      h("md-text-button", { onclick: () => d.close("cancel"), dataset: { testid: "confirm-cancel" } }, t("common.cancel")),
       h("md-filled-tonal-button", { onclick: () => d.close("ok"), dataset: { testid: "confirm-ok" } }, confirmLabel),
     ),
   ) as MdDialog;

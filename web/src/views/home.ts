@@ -4,6 +4,7 @@ import { CURRENCIES, defaultCurrency, formatMoney, rememberCurrency } from "../m
 import { forgetGroup, pinnedTrips, recentGroups, setTripSort, togglePin, tripSort, type RecentGroup, type TripSort } from "../store";
 import { navigate } from "../router";
 import { themeButton } from "../theme";
+import { askSignOut } from "../session";
 import { installButton } from "../pwa";
 import { detachPullToRefresh } from "../gestures";
 import { dispatch } from "../router";
@@ -364,7 +365,11 @@ export function renderHome(root: HTMLElement) {
           onclick: () => { setLang(lang() === "th" ? "en" : "th"); dispatch(); },
         }, icon("translate", "icon"), t("lang.switchTo")),
         installButton(),
-        themeButton()),
+        themeButton(),
+        h("md-icon-button", {
+          "aria-label": t("auth.signOutHint"), title: t("auth.signOutHint"), dataset: { testid: "sign-out" },
+          onclick: () => void askSignOut(),
+        }, icon("logout"))),
     ),
     h(
       "main",

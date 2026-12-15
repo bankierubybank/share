@@ -26,7 +26,7 @@ export type AppEnv = { Bindings: Env; Variables: { identity: string | null; test
 export type GroupEnv = { Bindings: Env; Variables: { identity: string | null; group: db.Group; me: string | null } };
 type GCtx = Context<GroupEnv>;
 
-export const VERSION = "0.12.10";
+export const VERSION = "0.12.11";
 export const RECEIPT_MAX = 2 * 1024 * 1024;
 const PURGE_DAYS = 30;
 /** Days a deleted trip stays in the bin (v0.10). */
@@ -222,10 +222,13 @@ g.get("/", async (c) => {
 g.get("/full", async (c) => {
   const group = c.get("group");
   if (!group.archived) await materializeDue(c.env, group.id);
-  const p = await db.groupPage(c.env.DB, group.id, 50);
+  // ?since= (0.12.11): only bills changed after it + every bill's stamp; the app computes the summary itself.
+  const since = c.req.query("since");
+  const delta = since !== undefined && db.SINCE_RE.test(since) ? since : undefined;
+  const p = await db.groupPage(c.env.DB, group.id, 50, delta);
   return c.json({
     group, members: p.members, bills: p.bills, me: c.get("me"),
-    summary: summaryOf(p.members, p.bills),
+    ...(p.stamps ? { stamps: p.stamps } : { summary: summaryOf(p.members, p.bills) }),
     recurring: p.recurring,
     activity: p.activity.map((a) => ({ ...a, restorable: a.action === "bill.delete" && a.entityId !== null && p.deleted.has(a.entityId) })),
     subgroups: p.subgroups,

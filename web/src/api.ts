@@ -1,4 +1,5 @@
 // Typed client for the Worker API (see docs/API.md).
+import { noteWho } from "./session";
 
 /** `budget`: optional spending target for the trip, minor units of `currency` (v0.9). Trip dates (v0.11): YYYY-MM-DD. */
 export interface Group {
@@ -82,6 +83,13 @@ export interface Recurrence {
   template: Omit<BillInput, "date">; createdBy: string | null; createdAt: string;
 }
 
+/** The whole trip page in one request (GET …/full). */
+export interface TripPage {
+  group: Group; members: Member[]; bills: Bill[]; me: string | null; summary: Summary; recurring: Recurrence[];
+  activity: Activity[]; subgroups: Subgroup[]; invite: InviteStatus; version: string; categories: CustomCategory[];
+  templates?: BillTemplate[]; // v0.12 (absent in pages saved offline by older versions)
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number, public code: string, message: string, public missing?: string[],
@@ -115,6 +123,8 @@ async function req<T>(method: string, path: string, body?: unknown, raw?: { body
     window.dispatchEvent(new Event(SIGNED_OUT));
     throw new ApiError(401, "signed_out", "Your sign-in has expired — reload the page to sign in again");
   }
+  const who = res.headers.get("X-Share-Who");
+  if (who) noteWho(who);
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
@@ -141,12 +151,13 @@ export const api = {
     req<{ group: Group; members: Member[]; me: string }>("POST", "/groups", { name, currency, members, me }),
   getGroup: (gid: string) => req<{ group: Group; members: Member[]; bills: Bill[]; me: string | null }>("GET", g(gid)),
   /** The whole trip page in one request (getGroup + summary + recurring + activity + subgroups + invite status). */
-  groupPage: (gid: string) =>
-    req<{
-      group: Group; members: Member[]; bills: Bill[]; me: string | null; summary: Summary; recurring: Recurrence[];
-      activity: Activity[]; subgroups: Subgroup[]; invite: InviteStatus; version: string; categories: CustomCategory[];
-      templates?: BillTemplate[]; // v0.12 (absent in pages saved offline by older versions)
-    }>("GET", `${g(gid)}/full`),
+  groupPage: (gid: string) => req<TripPage>("GET", `${g(gid)}/full`),
+  /**
+   * (0.12.11) The page after a change: `bills` = only those changed after `since`, `stamps` = every live bill
+   * [id, stamp] in list order, no summary. web/src/views/group.ts → mergeDelta rebuilds the full page.
+   */
+  groupPageSince: (gid: string, since: string) =>
+    req<Omit<TripPage, "summary"> & { summary?: Summary; stamps?: [string, string][] }>("GET", `${g(gid)}/full?since=${encodeURIComponent(since)}`),
   /** Unlink me from this trip (v0.12); 409 `last_link` / `unsettled` (with `net`). */
   leaveTrip: (gid: string) => req<void>("POST", `${g(gid)}/leave`, {}),
   /** "This is me": claim an unclaimed trip or move my link to another person. */

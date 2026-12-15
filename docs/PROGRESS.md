@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-03_
 
-## Status: v0.12.10 (last-link guard, test-token-only exemptions; audit run 1 closed) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 69420bf1)
+## Status: v0.12.11 (sign out + local wipe on identity change, delta refresh; ISSUES #52 closed) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version a8634c84)
 
 Local 2026-12-15 (0.12.10): unit 214, integration 243, system 36, security 122 (+2 prod-only), E2E 502 (+3 skipped) on 5 browsers (Firefox back), rate limit 1 — green.
 Prod 2026-12-15 (69420bf1): system 36, security 115 (+9 local-only), E2E 182 (+20 local-only; Chromium + iPhone), rate limit 1 — green.
@@ -188,11 +188,18 @@ confirm on the join page (18), empty-trip double message (19), year in bill date
 Audit: 0 confirmed (source-only), 11 leads. Leads 1–4 confirmed locally and fixed (ISSUES #64–#67); lead 5 not
 reproduced (#68). Leads 6–11 not looked at yet (#68). Report: `~/security-audit-skill/share/run-1/`.
 
+## v0.12.11 status (backlog picks)
+
+| # | Item | State |
+|---|------|-------|
+| 1 | Clear offline copy / recents on sign-out | ✅ Sign out (home + trip menu) + wipe when another person signs in (`X-Share-Who`) |
+| 2 | Partial refetch after saves | ✅ `/full?since=`: changed bills + stamps, full load on any mismatch |
+
 ## Next ideas (backlog)
 - Not picked yet: live FX rates, trip kitty (shared cash pot), copy trip, import Splitwise/KittySplit CSV, weekly
   "you owe" push, quick text entry (AI), hide search/filters on short trips, "received" confirmation, bill-dialog
-  suggestions, undo for more actions, join-flow tips, error alerts + uptime, restore drill, test-token-only rate
-  limit exemption, clear offline copy on sign-out, staging env, Durable Object per trip.
-- Open tech debt: ISSUES #52 (what's left of the 0.10 review).
+  suggestions, undo for more actions, join-flow tips, error alerts + uptime, restore drill, staging env, Durable
+  Object per trip.
+- Tech debt from the 0.10 review: all done (ISSUES #52, 0.12.11).
 - If writes are still slow after 0.5: D1 read replication (Sessions API) only helps reads; next step would be a
   Durable Object per trip (writes local to the object).

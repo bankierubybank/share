@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.12.11 — 2026-12-15
+
+Closes ISSUES #52 (the 0.10 review's tech debt).
+
+- **Sign out** (Home bar and the trip menu): removes this browser's copies of your trips (recent list, offline trip
+  pages, unsent bills, pins, last payer), turns off notifications for this device, then signs out of Cloudflare
+  Access. Theme, language, last currency and sort stay. If changes made offline are still unsent, it asks first.
+- **Another person signing in on the same browser no longer sees the last person's trips.** Every API answer
+  carries `X-Share-Who` (a short hash, not the email). When it changes, the app wipes the local copies and draws the
+  page again.
+- **Saving reloads only what changed**: after the first load the trip page asks `GET …/full?since=<newest
+  updatedAt>` and gets back just the changed bills plus a stamp for every bill. The app keeps the rest and
+  computes the summary with the Worker's own code. If any stamp doesn't match its copy (a restore, merge, comment
+  or receipt), it loads the page in full, so the result is always the same as a full load.
+
 ## 0.12.10 — 2026-12-15
 
 Security audit run 1 is now closed.

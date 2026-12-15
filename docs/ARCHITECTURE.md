@@ -136,6 +136,12 @@ batches far more (ISSUES #28). Rules:
   is pending, and says "Updated with changes from others" only if the page didn't refresh itself in the last 10 s.
   ~4 cheap requests/min per open tab, well inside the per-identity rate limit.
 
+- **Refresh after a save** (0.12.11): once the page has a full answer, reloads use `GET …/full?since=<newest
+  updatedAt>` (still one request): only changed bills + a stamp per live bill (`BILL_STAMP` in `src/db.ts`:
+  updated_at / comment count / receipt). `src/lib/delta.ts` → `mergeDelta` keeps the rest from the last answer and
+  recomputes the summary with `summarize`; a stamp that doesn't match the copy (restore, merge, comment and receipt
+  don't move updated_at) → load in full. So the result always equals a full load.
+
 ## PWA (0.8)
 
 - Installable: `web/public/manifest.webmanifest` (PNG 192/512 + maskable 512 rendered from the SVGs by
@@ -174,6 +180,10 @@ batches far more (ISSUES #28). Rules:
   `only` = one identity's browsers. Topic = hash of the trip id (0.11.2).
 - **Retention**: `pruneActivity` (2 years), `pruneBackups` also handles `predeploy/` (30 days, newest 3 kept).
 - **Home prefs** (`web/src/store.ts`): pins + sort in localStorage (`share.pins`, `share.tripSort`) — conveniences only.
+- **Whose local data** (0.12.11, `web/src/session.ts`): `share.who` holds the last `X-Share-Who`; a different one
+  wipes every per-person `share.*` key (recents, `page:`/`outbox:`/`lastPayer:` per trip, pins; `viewAs:` in
+  sessionStorage) and redraws. Kept: theme, lang, lastCurrency, tripSort, tipsDismissed, pollMs. Sign out = disable
+  push for this device (≤ 3 s), wipe, then `/cdn-cgi/access/logout`; it asks first if outboxes hold unsent changes.
 
 ## v0.11 additions
 

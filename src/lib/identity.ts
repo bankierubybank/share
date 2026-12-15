@@ -28,9 +28,20 @@ export function devIdentity(req: Request): string | null {
 /** (0.12.10) True only for the test automation's service token: its identity hashes to TEST_TOKEN_SHA256. */
 export async function isTestToken(identity: string | null, sha256Hex: string | undefined): Promise<boolean> {
   if (!identity?.startsWith("svc:") || !sha256Hex) return false;
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity)));
-  return [...d].map((b) => b.toString(16).padStart(2, "0")).join("") === sha256Hex.toLowerCase();
+  return (await sha256(identity)) === sha256Hex.toLowerCase();
 }
+
+async function sha256(s: string): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+  return [...d].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * (0.12.11) `X-Share-Who` on API answers: a short tag of who is signed in, so the app can tell when another person
+ * signs in on this browser and drop the last person's local copies (web/src/session.ts). Not the email itself.
+ */
+export const WHO_HEADER = "X-Share-Who";
+export const whoTag = async (identity: string) => (await sha256(`share-who:${identity}`)).slice(0, 16);
 
 export const isDevIdentity = (env: unknown) => (env as { DEV_IDENTITY?: string }).DEV_IDENTITY === "1";
 

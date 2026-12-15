@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { api, apiError, RECEIPT_MAX, scheduledMaintenance, type AppEnv } from "./routes";
 import { ValidationError } from "./lib/validate";
 import { verifyAccessJwt } from "./lib/access";
-import { devIdentity, identityFromClaims, isDevIdentity, isTestToken } from "./lib/identity";
+import { devIdentity, identityFromClaims, isDevIdentity, isTestToken, WHO_HEADER, whoTag } from "./lib/identity";
 import { readLimited } from "./lib/body";
 import { timedD1 } from "./lib/dbtiming";
 import { ratePlan } from "./lib/ratelimit";
@@ -41,7 +41,11 @@ app.use("*", async (c, next) => {
   c.res = new Response(c.res.body, c.res);
   // Keep a stricter per-route CSP (receipt images are served with `sandbox`).
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (!c.res.headers.has(k)) c.res.headers.set(k, v);
-  if (c.req.path.startsWith("/api/")) c.res.headers.set("Cache-Control", "no-store");
+  if (c.req.path.startsWith("/api/")) {
+    c.res.headers.set("Cache-Control", "no-store");
+    const identity = c.get("identity");
+    if (identity) c.res.headers.set(WHO_HEADER, await whoTag(identity));
+  }
 });
 
 // Identity (who may open which trip): the verified Cloudflare Access JWT on prod. Headers are trusted only when

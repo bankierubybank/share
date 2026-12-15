@@ -529,10 +529,32 @@ export async function billWriteContext(db: D1Database, gid: string, bid?: string
 }
 
 /** Everything the trip page shows, in one batch (was five requests of 2–4 round trips each). */
-export async function groupPage(db: D1Database, gid: string, activityLimit: number) {
+/** (0.12.11) A bill's stamp in a delta page: changes whenever anything the list shows of it changes. */
+export const BILL_STAMP =
+  "b.updated_at || '/' || (SELECT count(*) FROM bill_comments c WHERE c.bill_id = b.id) || '/' || (b.receipt_key IS NOT NULL)";
+export const SINCE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+
+/** Bills changed after `since` (updated_at), with their shares/payers: the delta page's `bills`. */
+const changedBillStatements = (db: D1Database, gid: string, since: string) => {
+  const live = "b.group_id = ? AND b.deleted_at IS NULL AND b.updated_at > ?";
+  return [
+    db.prepare(`SELECT ${BILL_COLS} FROM bills b WHERE ${live} ORDER BY b.date DESC, b.created_at DESC`).bind(gid, since),
+    db.prepare(`SELECT x.bill_id, x.member_id, x.amount FROM bill_shares x JOIN bills b ON b.id = x.bill_id AND ${live} ${ORDER_BY_MEMBER}`).bind(gid, since),
+    db.prepare(`SELECT x.bill_id, x.member_id, x.amount FROM bill_payers x JOIN bills b ON b.id = x.bill_id AND ${live} ${ORDER_BY_MEMBER}`).bind(gid, since),
+  ];
+};
+
+/**
+ * The trip page in one round trip. With `since` (0.12.11, refresh after a save): `bills` holds only the bills changed
+ * after it, and `stamps` lists every live bill as [id, stamp] in list order — the app keeps its own copy of the rest
+ * and reloads in full if any stamp differs from that copy (a restore, merge, comment or receipt doesn't move
+ * updated_at; the stamp catches them).
+ */
+export async function groupPage(db: D1Database, gid: string, activityLimit: number, since?: string) {
+  const bills = since ? changedBillStatements(db, gid, since) : listBillStatements(db, gid);
   const r = await db.batch([
     db.prepare("SELECT id, name, promptpay, email FROM members WHERE group_id = ? ORDER BY position, created_at").bind(gid),
-    ...listBillStatements(db, gid),
+    ...bills,
     db.prepare("SELECT * FROM recurrences WHERE group_id = ? ORDER BY active DESC, next_date").bind(gid),
     activityStatement(db, gid, activityLimit),
     db.prepare("SELECT id FROM bills WHERE group_id = ? AND deleted_at IS NOT NULL").bind(gid),
@@ -541,6 +563,9 @@ export async function groupPage(db: D1Database, gid: string, activityLimit: numb
     versionStatement(db, gid),
     categoriesStatement(db, gid),
     templatesStatement(db, gid),
+    ...(since
+      ? [db.prepare(`SELECT b.id, ${BILL_STAMP} AS s FROM bills b WHERE b.group_id = ? AND b.deleted_at IS NULL ORDER BY b.date DESC, b.created_at DESC`).bind(gid)]
+      : []),
   ]);
   const inv = (r[8].results as { invite_expires: string }[])[0];
   const inviteLive = !!inv && inv.invite_expires > new Date().toISOString();
@@ -555,6 +580,7 @@ export async function groupPage(db: D1Database, gid: string, activityLimit: numb
     subgroups: (r[7].results as { id: string; name: string; member_ids: string }[]).map((s) => ({ id: s.id, name: s.name, memberIds: JSON.parse(s.member_ids) as string[] })),
     categories: r[10].results as unknown as CustomCategory[],
     templates: r[11].results as unknown as TemplateRow[],
+    stamps: since ? (r[12].results as { id: string; s: string }[]).map((x) => [x.id, x.s] as [string, string]) : null,
   };
 }
 

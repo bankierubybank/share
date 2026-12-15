@@ -10,12 +10,13 @@ import "@material/web/progress/circular-progress.js";
 import "@material/web/tabs/tabs.js";
 import "@material/web/tabs/primary-tab.js";
 
-import { api, ApiError, type Activity, type Bill, type BillCategory, type BillTemplate, type Contact, type CustomCategory, type Group, type InviteStatus, type Member, type Recurrence, type Subgroup, type Summary } from "../api";
+import { api, ApiError, type Activity, type Bill, type BillCategory, type BillTemplate, type Contact, type CustomCategory, type Group, type InviteStatus, type Member, type Recurrence, type Subgroup, type Summary, type TripPage } from "../api";
 import { clear, h, icon, snackbar } from "../dom";
 import { confirmDialog, openDialog, type MdDialog } from "../dialogs";
 import { formatMoney } from "../money";
 import { CATEGORY_ORDER, categoryInfo } from "../categories";
 import { forgetGroup, rememberGroup } from "../store";
+import { askSignOut } from "../session";
 import { dispatch, navigate } from "../router";
 import { lang, locale, setLang, t, tn } from "../i18n";
 import { attachPullToRefresh, attachRowGestures } from "../gestures";
@@ -23,6 +24,7 @@ import { summarize } from "../../../src/lib/summary";
 import type { PendingSave } from "./bill-dialog";
 import { describeActivity } from "./group-activity";
 import { dequeue, enqueue, loadPage, queued, savePage } from "../offline";
+import { mergeDelta, sinceOf } from "../delta";
 
 const cmpDesc = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0);
 
@@ -32,7 +34,7 @@ const loadExport = () => import("../export");
 const loadStats = () => import("./stats");
 const loadRemind = () => import("../remind");
 const loadImage = () => import("../summary-image");
-type PageData = Awaited<ReturnType<typeof api.groupPage>>;
+type PageData = TripPage;
 import { currentTheme, setTheme, type Theme } from "../theme";
 
 type Tab = "bills" | "summary" | "members" | "activity";
@@ -103,7 +105,13 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
       } else {
         let p: PageData;
         try {
-          const [page, sm] = await Promise.all([api.groupPage(gid), loadStats()]);
+          // After the first load: only what changed (0.12.11, ISSUES #52); in full if the copy can't be trusted.
+          const base = offlineAt === null ? server.bills : [];
+          const since = sinceOf(base);
+          const [page, sm] = await Promise.all([
+            since ? api.groupPageSince(gid, since).then((d) => mergeDelta(d, base) ?? api.groupPage(gid)) : api.groupPage(gid),
+            loadStats(),
+          ]);
           p = page;
           statsMod = sm;
           offlineAt = null;
@@ -274,6 +282,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
         () => { setTheme(next[currentTheme()]); snackbar(themeLabel[currentTheme()]); }),
       item(t("lang.switchTo"), "translate", "lang-toggle", () => { setLang(lang() === "th" ? "en" : "th"); dispatch(); }),
       item(t("menu.settings"), "settings", "group-settings", editGroup),
+      item(t("auth.signOut"), "logout", "menu-sign-out", () => void askSignOut()),
     ) as HTMLElement & { open: boolean; show(): void; close(): void };
     // `quick`: md-menu's close animation computed scale(Infinity) here and never finished, leaving the menu
     // stuck (open=false but painted) so it could not reopen. No animation = reliable.

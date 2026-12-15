@@ -20,6 +20,7 @@ import { dispatch, notFound, route } from "./router";
 import { lang, t } from "./i18n";
 import { h } from "./dom";
 import { SIGNED_OUT } from "./api";
+import { IDENTITY_CHANGED } from "./session";
 import { renderHome } from "./views/home";
 import { initPwa } from "./pwa";
 
@@ -39,6 +40,8 @@ window.addEventListener(SIGNED_OUT, () => {
     h("span", { class: "grow" }, t("auth.expired")),
     h("md-filled-button", { onclick: () => location.reload(), dataset: { testid: "signed-out-reload" } }, t("auth.reload"))));
 });
+// Another person signed in on this browser (web/src/session.ts wiped the last one's copies): draw the page again.
+window.addEventListener(IDENTITY_CHANGED, () => dispatch());
 const root = document.getElementById("app")!;
 
 route("/", () => renderHome(root));

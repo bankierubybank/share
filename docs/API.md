@@ -2,6 +2,8 @@
 
 Base: same origin, prefix `/api`. JSON in/out. Money = **integer minor units** (cents). Dates = `YYYY-MM-DD` (UTC).
 Every response carries `Server-Timing: db;dur=<ms>;desc="<n> round trips", app;dur=<ms>` (0.5; diagnostics only).
+API answers to a signed-in caller carry `X-Share-Who: <16 hex>` (0.12.11): a hash of the identity (never the email),
+so the app can tell when another person signs in on the same browser and drop the last person's local copies.
 
 Write requests (`POST/PUT/PATCH`) with a body **must** send `Content-Type: application/json`, else `415`.
 Body limit 32 KiB → `413` (also enforced for chunked bodies without Content-Length; 0.12.4: on `DELETE` bodies too). Exceptions: receipt upload (`PUT …/receipt`) and receipt scan (`POST …/scan`, 0.11) take a raw `image/jpeg|png|webp` body ≤ 2 MiB.
@@ -120,7 +122,7 @@ Both join routes share the stricter link rate limit. Activity: `invite.create`, 
 | GET | `/api/groups/:gid/version` | – | (0.8) `{ v: string }` opaque token that changes when the trip does (activity or bill edits); the trip page polls it for live refresh. `/full` returns the same token as `version`. |
 | POST | `/api/groups` | `{ name, currency, members: string[], me?: index }` | `201 { group, members, me }` (creator linked to `members[me]`). (0.12.9) At most 200 trips per sign-in that it created and that still exist (the bin counts) → `409 limit`; the test service token has no limit |
 | GET | `/api/groups/:gid` | – | `{ group, members, bills, me }` (`me` = my member id; live bills, newest first; materializes due recurring bills) |
-| GET | `/api/groups/:gid/full` | – | (0.5) the trip page in one request: `{ group, members, bills, me, summary, recurring, activity /* first 50 */, subgroups, invite /* 0.6: { active, expiresAt } */, version /* 0.8 */ }` — same values as the separate endpoints |
+| GET | `/api/groups/:gid/full` | – | (0.5) the trip page in one request: `{ group, members, bills, me, summary, recurring, activity /* first 50 */, subgroups, invite /* 0.6: { active, expiresAt } */, version /* 0.8 */ }` — same values as the separate endpoints. (0.12.11) `?since=<ISO time from a bill's updatedAt>`: `bills` = only live bills changed after it, plus `stamps: [billId, "<updatedAt>/<commentCount>/<receipt 0\|1>"][]` for every live bill in list order, and **no** `summary` (the app rebuilds the page; `src/lib/delta.ts`). Any other `since` value is ignored (full page) |
 | PATCH | `/api/groups/:gid` | `{ name?, currency?, archived?: boolean, budget?: number \| null, startDate?, endDate? }` | `{ group }` — budget (0.9): positive integer ≤ 1e11 or null to clear; logs `group.budget` |
 | DELETE | `/api/groups/:gid` | – | (0.10) `204` → **bin** for 30 days (then removed with receipts by the daily job). `?forever=1`: `204` removed at once incl. receipts, only when the caller is the only linked person, else `409 others_linked` |
 | GET | `/api/groups/:gid/categories` | – | (0.11) `{ categories: [{ id, name, icon }] }` the trip's own; `/full` returns them as `categories` |
