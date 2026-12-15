@@ -12,6 +12,15 @@ import { pickGroupDialog, withMissingMembers } from "./move";
 type Field = HTMLElement & { value: string; error: boolean; errorText: string; disabled: boolean; focus(): void; select(): void };
 type Select = HTMLElement & { value: string };
 type Chip = HTMLElement & { selected: boolean };
+
+/** Scrolls a one-line chip row sideways so its selected chip is in view (0.12.13, review #4). Never moves the dialog. */
+function revealSelected(row: HTMLElement) {
+  const chip = ([...row.children] as Chip[]).find((c) => c.selected);
+  if (!chip) return;
+  const r = row.getBoundingClientRect();
+  const c = chip.getBoundingClientRect();
+  if (c.left < r.left || c.right > r.right) row.scrollLeft += c.left + c.width / 2 - (r.left + r.width / 2);
+}
 type Checkbox = HTMLElement & { checked: boolean };
 
 export interface BillDialogOptions {
@@ -256,6 +265,8 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
     return chip;
   });
 
+  const modeRow = h("md-chip-set", { class: "chip-scroll", "aria-labelledby": "split-label", dataset: { testid: "mode-chips" } }, modeChips);
+
   const splitList = h("div", { class: "split-list", dataset: { testid: "split-list" } });
   const pick = (ids: string[]) => {
     equalSel.clear();
@@ -280,6 +291,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
 
   function renderSplit() {
     shareCells.clear();
+    revealSelected(modeRow);
     itemsBox.hidden = mode !== "itemized";
     quickPick.hidden = mode !== "equal";
     amount.disabled = mode === "itemized";
@@ -859,7 +871,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
           h("div", { class: "row wrap" }, h("div", { class: "grow" }, date), h("div", { class: "grow" }, payersBox)),
           h("div", { class: "row end" }, multiBtn),
           h("div", { class: "split-head" }, h("span", { class: "md-typescale-title-small", id: "split-label" }, t("bill.split")),
-            h("md-chip-set", { class: "chip-scroll", "aria-labelledby": "split-label" }, modeChips)),
+            modeRow),
           itemsBox,
           quickPick,
           splitList,
@@ -902,6 +914,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
   // Quick add: amount first.
   dialog.addEventListener("opened", () => {
     update(); // md-select values exist only after first render (QR + previews need them)
+    for (const row of [modeRow, categorySet]) revealSelected(row); // rows have a width only once shown
     if (!bill && kind === "expense") amount.focus();
   }, { once: true });
   const closedWith = await openDialog(dialog);

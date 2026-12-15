@@ -1,0 +1,29 @@
+# Hourly check of prod from outside Cloudflare (docs/CI.md → Uptime). A failed run = GitHub emails the owner.
+# Runs only on a schedule or by hand, never for a PR. Logs are public: the script prints no ids, emails or URLs of trips.
+name: uptime
+
+on:
+  schedule:
+    - cron: "43 * * * *" # off the hour (GitHub delays busy minutes); 00:43 UTC follows the 00:17 nightly job
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # when the previous check ran, so each problem is reported once
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'bankierubybank/share' # not in forks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node scripts/uptime.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPTIME_CLIENT_ID: ${{ secrets.UPTIME_CLIENT_ID }}
+          UPTIME_CLIENT_SECRET: ${{ secrets.UPTIME_CLIENT_SECRET }}

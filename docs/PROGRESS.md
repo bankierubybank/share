@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-03_
 
-## Status: v0.12.12 (restore drill, year in bill dates only when not this year) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 8cc783e4)
+## Status: v0.12.13 (alerts + uptime check, bill dialog fixes) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version ccf7856a)
 
 Local 2026-12-15 (0.12.10): unit 214, integration 243, system 36, security 122 (+2 prod-only), E2E 502 (+3 skipped) on 5 browsers (Firefox back), rate limit 1 — green.
 Prod 2026-12-15 (69420bf1): system 36, security 115 (+9 local-only), E2E 182 (+20 local-only; Chromium + iPhone), rate limit 1 — green.
@@ -178,8 +178,8 @@ Prod 2026-12-15 (69420bf1): system 36, security 115 (+9 local-only), E2E 182 (+2
 | 8 | "Who pays whom" twice | ✅ |
 | 13 | "Spent" meant "paid" | ✅ |
 
-Review leftovers (not picked): bill-dialog split chip scrolled out of view (4), two per-day numbers + truncated
-biggest bill (9), Settings as one long dialog (10), short laptop bill dialog (11), sort as an icon (12),
+Review leftovers (not picked): ~~bill-dialog split chip scrolled out of view (4)~~ (0.12.13), two per-day numbers + truncated
+biggest bill (9), Settings as one long dialog (10), ~~short laptop bill dialog (11)~~ (0.12.13), sort as an icon (12),
 "group" vs "trip" wording (14), names instead of emails in history (15), bell label (16), avatar colours (17),
 confirm on the join page (18), empty-trip double message (19), ~~year in bill dates (20)~~ (0.12.12), notifications help (21).
 
@@ -202,10 +202,17 @@ reproduced (#68). Leads 6–11 not looked at yet (#68). Report: `~/security-audi
 | 3 | Restore drill | ✅ `npm run db:drill`; passed on prod's 2026-12-15 backup (328 rows, 11 tables) |
 | 8 | Year in bill dates (review #20) | ✅ only when not this year |
 
+## v0.12.13 status (backlog picks)
+
+| # | Item | State |
+|---|------|-------|
+| 4 | Error alerts + uptime check | ✅ hourly `uptime.yml`; sign-in page check works now, ⏳ the rest waits for the owner's `share-uptime` token (docs/CI.md → Uptime) |
+| 6 | Bill dialog: split chip in view, laptop height (review #4, #11) | ✅ |
+
 ## Next ideas (backlog)
 - Not picked yet: live FX rates, trip kitty (shared cash pot), copy trip, import Splitwise/KittySplit CSV, weekly
   "you owe" push, quick text entry (AI), hide search/filters on short trips, "received" confirmation, bill-dialog
-  suggestions, undo for more actions, join-flow tips, error alerts + uptime, staging env, Durable
+  suggestions, undo for more actions, join-flow tips, staging env, Durable
   Object per trip.
 - Tech debt from the 0.10 review: all done (ISSUES #52, 0.12.11).
 - If writes are still slow after 0.5: D1 read replication (Sessions API) only helps reads; next step would be a

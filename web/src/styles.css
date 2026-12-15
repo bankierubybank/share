@@ -256,6 +256,8 @@ md-list { background: transparent; --md-list-container-color: transparent; }
 
 /* ---------- Bill dialog ---------- */
 .bill-dialog { max-width: 560px; width: calc(100vw - 32px); }
+/* Material caps dialogs at 560px tall; use the screen on laptops (0.12.13, review #11). Short content stays short. */
+@media (min-width: 600px) { .bill-dialog { max-height: min(880px, calc(100dvh - 48px)); } }
 @media (max-width: 599px) {
   /* Full-screen dialog on phones (M3 guidance). */
   .bill-dialog {

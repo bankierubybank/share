@@ -11,6 +11,7 @@ import { runBackup } from "./backup";
 import { readLimited } from "./lib/body";
 import { deleteKeys } from "./lib/r2";
 import { tripLimit } from "./lib/limits";
+import { readStatus, recordJob } from "./lib/status";
 import { registerSocial } from "./routes-social";
 import { registerInvites } from "./routes-invite";
 import { stripMemberFromSubgroups } from "./db-social";
@@ -26,7 +27,7 @@ export type AppEnv = { Bindings: Env; Variables: { identity: string | null; test
 export type GroupEnv = { Bindings: Env; Variables: { identity: string | null; group: db.Group; me: string | null } };
 type GCtx = Context<GroupEnv>;
 
-export const VERSION = "0.12.12";
+export const VERSION = "0.12.13";
 export const RECEIPT_MAX = 2 * 1024 * 1024;
 const PURGE_DAYS = 30;
 /** Days a deleted trip stays in the bin (v0.10). */
@@ -116,6 +117,7 @@ export async function scheduledMaintenance(env: Env) {
       console.error(`scheduled ${name} failed`, e);
     }
   }
+  await recordJob(env, failed);
   if (failed.length) throw new Error(`scheduled maintenance failed: ${failed.join(", ")}`); // visible in Workers logs
 }
 
@@ -124,6 +126,16 @@ export const api = new Hono<AppEnv>();
 api.get("/health", (c) => c.json({ ok: true, version: VERSION }));
 
 const noIdentity = (c: Context) => apiError(c, 401, "unauthorized", "sign in through Cloudflare Access");
+
+/** For the hourly outside check (scripts/uptime.mjs): database, last nightly run, last unexpected error. No trip data. */
+api.get("/status", async (c) => {
+  if (!c.get("identity")) return noIdentity(c);
+  const [dbOk, status] = await Promise.all([
+    c.env.DB.prepare("SELECT 1 AS ok").first().then(() => true, () => false),
+    readStatus(c.env),
+  ]);
+  return c.json({ version: VERSION, db: dbOk, ...status });
+});
 
 api.get("/me", (c) => c.json({ actor: actorLabel(c.get("identity")) }));
 

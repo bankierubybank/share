@@ -117,6 +117,7 @@ Both join routes share the stricter link rate limit. Activity: `invite.create`, 
 | Method | Path | Body | 2xx |
 |--------|------|------|-----|
 | GET | `/api/health` | – | `{ ok, version }` |
+| GET | `/api/status` | – | (0.12.13) for the hourly outside check: `{ version, db, job: { at, failed[] } \| null, lastError: { at, method, route } \| null }`. `route` is a shape (`/api/groups/:id/full`). `401` without an identity |
 | GET | `/api/me` | – | `{ actor: string \| null }` (Access email, `"service token"`, or null) |
 | GET | `/api/me/overview` | – | (0.8) `{ trips: [{ groupId, paid, owed, net, total, bills }], months: [{ month: "YYYY-MM", currency, owed }] }` — my position in every trip I'm linked to (0.12.4: the newest 200, like `/me/groups`; same numbers as that trip's `summary` balance for me; `total`/`bills` = trip's expense total / live bills) and my share of expenses per month and currency (newest first, ≤36 rows; payments excluded; currencies never added together) |
 | GET | `/api/groups/:gid/version` | – | (0.8) `{ v: string }` opaque token that changes when the trip does (activity or bill edits); the trip page polls it for live refresh. `/full` returns the same token as `version`. |

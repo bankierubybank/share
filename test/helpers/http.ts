@@ -62,11 +62,16 @@ export async function deleteGroup(gid: string) {
   return api("DELETE", `/api/groups/${gid}?forever=1`);
 }
 
+/** Cleanup: a trip with a second linked person can't be wiped (409) — to the bin, which empties after 30 days. */
+async function discardGroup(gid: string) {
+  if ((await deleteGroup(gid)).status === 409) await api("DELETE", `/api/groups/${gid}`);
+}
+
 /** Deletes every group created in this process (call from afterAll). Never throws. */
 export async function cleanupGroups() {
   const ids = createdGroups.splice(0);
   for (let i = 0; i < ids.length; i += 8) {
-    await Promise.all(ids.slice(i, i + 8).map((gid) => deleteGroup(gid).catch(() => undefined)));
+    await Promise.all(ids.slice(i, i + 8).map((gid) => discardGroup(gid).catch(() => undefined)));
   }
 }
 

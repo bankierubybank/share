@@ -26,8 +26,16 @@ export const test = base.extend({
     });
     await use(context);
     for (const gid of created) {
-      // 404 = the test already deleted it.
-      await context.request.delete(`${origin}/api/groups/${gid}?forever=1`, { headers: accessHeaders }).catch(() => undefined);
+      // 404 = the test already deleted it. 409 = a second person is linked: to the bin instead (emptied after 30 days).
+      // A cleanup call that gets no answer (seen once on prod, ISSUES #81) is tried again, then reported, not waited for.
+      const del = (query: string) => context.request.delete(`${origin}/api/groups/${gid}${query}`, { headers: accessHeaders, timeout: 15_000 });
+      try {
+        const res = await del("?forever=1").catch(() => del("?forever=1"));
+        const last = res.status() === 409 ? await del("") : res;
+        if (!last.ok() && last.status() !== 404) console.warn(`cleanup: a test trip was not deleted (${last.status()})`);
+      } catch {
+        console.warn("cleanup: a test trip was not deleted (no answer)");
+      }
     }
   },
 });

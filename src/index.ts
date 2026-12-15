@@ -6,6 +6,7 @@ import { devIdentity, identityFromClaims, isDevIdentity, isTestToken, WHO_HEADER
 import { readLimited } from "./lib/body";
 import { timedD1 } from "./lib/dbtiming";
 import { ratePlan } from "./lib/ratelimit";
+import { recordError, routeShape } from "./lib/status";
 
 const MAX_BODY = 32 * 1024;
 
@@ -118,6 +119,13 @@ app.all("*", (c) => apiError(c, 405, "method_not_allowed", "method not allowed")
 app.onError((err, c) => {
   if (err instanceof ValidationError) return apiError(c, 400, "validation", err.message);
   console.error("unhandled", err);
+  // The hourly check reports it (docs/CI.md → Uptime). After the answer: a slow bucket must not hold the 500 back.
+  const recorded = recordError(c.env, c.req.method, c.req.path);
+  try {
+    c.executionCtx.waitUntil(recorded);
+  } catch {
+    /* no execution context (some test harnesses): it still runs */
+  }
   return apiError(c, 500, "internal", "internal error");
 });
 
@@ -135,7 +143,7 @@ export default {
     const out = new Response(res.body, res);
     out.headers.append("Server-Timing", `db;dur=${Math.round(timer.ms())};desc="${timer.count()} round trips", app;dur=${Math.round(ms)}`);
     // Ids in the path are secrets: log the route shape only.
-    if (ms > SLOW_MS) console.warn("slow request", { method: req.method, route: path.replace(/[A-Za-z0-9_-]{16,}/g, ":id"), ms: Math.round(ms), db: timer.count(), dbMs: Math.round(timer.ms()) });
+    if (ms > SLOW_MS) console.warn("slow request", { method: req.method, route: routeShape(path), ms: Math.round(ms), db: timer.count(), dbMs: Math.round(timer.ms()) });
     return out;
   },
   async scheduled(_controller, env, ctx) {

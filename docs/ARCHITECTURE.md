@@ -58,6 +58,7 @@ Worker "share"  (src/index.ts, Hono)    run_worker_first = ["/api/*"], placement
 | `web/public/theme.js` | Tiny blocking script: applies saved light/dark before first paint |
 | `web/public/_headers` | Security headers (CSP etc.) + immutable caching for static assets (the Worker no longer serves them) |
 | `.github/workflows/` | CI (local gate, runs on every push/PR) + deploy (backup → deploy → prod tests → rollback; waits for its secrets) — see `docs/CI.md` |
+| `.github/workflows/uptime.yml` | Hourly outside check of prod (`scripts/uptime.mjs`) — see `docs/CI.md` → Uptime |
 | `dist/` | Built assets (git-ignored) |
 | `test/unit` | Pure logic (vitest, node) |
 | `test/integration` | Worker + D1 in workerd (`@cloudflare/vitest-plugin`) |
@@ -179,6 +180,10 @@ batches far more (ISSUES #28). Rules:
 - **Push** (`pushInBackground` in `src/routes-v11.ts`): one helper for every notice (bill, comment, "added you");
   `only` = one identity's browsers. Topic = hash of the trip id (0.11.2).
 - **Retention**: `pruneActivity` (2 years), `pruneBackups` also handles `predeploy/` (30 days, newest 3 kept).
+- **Status for the outside check** (0.12.13, `src/lib/status.ts`): `status/job.json` (last nightly run + failed steps)
+  and `status/error.json` (last unhandled error, overwritten) in the BACKUPS bucket, not D1, so a broken database can
+  still be reported. Not covered: errors that kill the Worker before `onError` (CPU / memory limits) and failed
+  background notices; those are only in Workers logs.
 - **Restore drill** (0.12.12, `npm run db:drill`): newest backup → fresh local D1 (temp `--persist-to`, all
   migrations) → INSERTs → per-table counts vs the file + `foreign_key_check` + `quick_check` (D1 refuses
   `integrity_check` and a UNION of many SELECTs). Run it after any migration that adds a table, and monthly.

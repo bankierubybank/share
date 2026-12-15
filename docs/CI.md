@@ -18,6 +18,30 @@ and npm minor/patch grouped). They run `ci` only — no secrets — and merge on
 Same rules as `CLAUDE.md` → Workflow: never deploy if local fails; prod tests failing → roll back (the Worker only —
 migrations stay, so they must be backwards-compatible). Deploys never run in parallel (`concurrency: deploy-prod`).
 
+## Uptime and alerts (0.12.13)
+
+`uptime.yml` runs `scripts/uptime.mjs` every hour (GitHub may start it late). A failed run = GitHub emails the owner
+(github.com → Settings → Notifications → Actions: email on, "only failed workflows" is enough).
+
+| Check | Needs the token | Reported |
+|-------|-----------------|----------|
+| Site answers and sends signed-out visitors to the Access sign-in | no | every run until fixed |
+| `/api/status` answers; the database answers | yes | every run until fixed |
+| A nightly job step failed | yes | once per failed night |
+| Nightly job overdue (> 26 h) | yes | once a day |
+| Unexpected error (500) | yes | once; several within an hour count as one |
+
+Without the two secrets only the first row is checked and the run shows a warning. To turn on the rest (owner):
+
+1. Zero Trust → Access → Service Auth → *Create service token* `share-uptime` (not `share-tests`: that one skips rate
+   limits). It is linked to no trip, so it can't read any.
+2. The Share application → policy: Action **Service Auth**, Include **Service Token = share-uptime**.
+3. GitHub → Settings → Secrets and variables → Actions: `UPTIME_CLIENT_ID`, `UPTIME_CLIENT_SECRET`.
+4. Actions → uptime → *Run workflow*: it should say "database, nightly job and errors: nothing new".
+
+When the token expires, the check fails with "service token refused". GitHub turns scheduled workflows off after 60 days
+without repo activity (it emails first). The logs are public: the script prints step names, route shapes and times only.
+
 ## One-time setup (owner)
 
 1. Create the repo `share` — public is fine (no secrets in history; prod access = Cloudflare Access + trip

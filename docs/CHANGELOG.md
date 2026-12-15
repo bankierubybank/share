@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.13 — 2026-12-15
+
+- **Alerts and an uptime check**: an hourly GitHub Action (`uptime.yml`, `scripts/uptime.mjs`) checks prod from
+  outside Cloudflare; when something is wrong the run fails and GitHub emails the owner. It always checks that the
+  site answers and asks signed-out visitors to sign in. With an Access service token of its own (owner step:
+  docs/CI.md → Uptime) it also reports a database that doesn't answer, a failed or overdue nightly job (backup,
+  repeating bills, purge, bin, activity) and unexpected errors. Each problem is reported once, not every hour.
+- New `GET /api/status` (signed in): database, last nightly run, last unexpected error. Route shapes, step names and
+  times only: no ids, emails or error text.
+- **Editing an itemized bill shows its selected split** (UI review #4): on phones the "Items" chip was scrolled out of
+  view. Same for the selected category.
+- **The bill dialog uses a laptop's height** (UI review #11): up to 880 px instead of Material's 560 px.
+- Tests: cleanup on prod no longer leaves trips with two linked people behind (ISSUES #82).
+
 ## 0.12.12 — 2026-12-15
 
 - **Restore drill** (`npm run db:drill`, `scripts/restore-drill.mjs`): fetches the newest nightly backup from R2
