@@ -1,10 +1,12 @@
-# Hourly check of prod from outside Cloudflare (docs/CI.md → Uptime). A failed run = GitHub emails the owner.
+# Check of prod from outside Cloudflare, several times a day (docs/CI.md → Uptime). A failed run = GitHub emails the owner.
 # Runs only on a schedule or by hand, never for a PR. Logs are public: the script prints no ids, emails or URLs of trips.
 name: uptime
 
 on:
   schedule:
-    - cron: "43 * * * *" # off the hour (GitHub delays busy minutes); 00:43 UTC follows the 00:17 nightly job
+    # Best effort: GitHub drops most scheduled starts (4 of ~44 ran with one start an hour, ISSUES #85), so ask four
+    # times an hour, off the busy minutes. Gaps of hours are still possible.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions:

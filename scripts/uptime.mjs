@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Outside check of prod (0.12.13), run hourly by .github/workflows/uptime.yml. A failed run = GitHub emails the owner.
+// Outside check of prod (0.12.13), run by .github/workflows/uptime.yml as often as GitHub starts it (docs/CI.md). A failed run = GitHub emails the owner.
 //
 //   node scripts/uptime.mjs
 //
@@ -7,7 +7,7 @@
 // With a token:      GET /api/status → database answers, nightly job ran and every step passed, no unexpected error.
 //   UPTIME_CLIENT_ID / UPTIME_CLIENT_SECRET = an Access service token made just for this (docs/CI.md → Uptime).
 //
-// Each problem is reported once, not every hour: only when it began after the previous check (SINCE, or the previous
+// Each problem is reported once, not on every run: only when it began after the previous check (SINCE, or the previous
 // run of this workflow, asked from GitHub). An outage fails every run; an overdue nightly job repeats once a day.
 // The repo's logs are public: prints only step names, route shapes and times.
 import { pathToFileURL } from "node:url";
@@ -29,6 +29,12 @@ export function problems(status, since, now) {
   if (lastError && Date.parse(lastError.at) > since)
     out.push(`unexpected error: ${lastError.method} ${lastError.route} (${lastError.at})`);
   return out;
+}
+
+/** Start of the last run that really checked: a cancelled or skipped run counts as completed but looked at nothing. */
+export function lastCheck(runs) {
+  const run = runs.find((r) => r.conclusion === "success" || r.conclusion === "failure"); // newest first
+  return run ? Date.parse(run.run_started_at) : null;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -53,12 +59,12 @@ async function previousCheck(now) {
   if (process.env.SINCE) return Date.parse(process.env.SINCE);
   const { GITHUB_REPOSITORY: repo, GH_TOKEN: token } = process.env;
   if (repo && token) {
-    const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/uptime.yml/runs?status=completed&per_page=1`, {
+    const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/uptime.yml/runs?status=completed&per_page=30`, {
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
     });
     if (res.ok) {
-      const at = (await res.json()).workflow_runs?.[0]?.run_started_at;
-      if (at) return Date.parse(at);
+      const last = lastCheck((await res.json()).workflow_runs ?? []);
+      if (last) return last;
     } else console.log(`could not ask GitHub for the previous run (${res.status}); looking back 24 h`);
   }
   return now - 24 * HOUR;

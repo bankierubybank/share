@@ -58,7 +58,7 @@ Worker "share"  (src/index.ts, Hono)    run_worker_first = ["/api/*"], placement
 | `web/public/theme.js` | Tiny blocking script: applies saved light/dark before first paint |
 | `web/public/_headers` | Security headers (CSP etc.) + immutable caching for static assets (the Worker no longer serves them) |
 | `.github/workflows/` | CI (local gate, runs on every push/PR) + deploy (backup → deploy → prod tests → rollback; waits for its secrets) — see `docs/CI.md` |
-| `.github/workflows/uptime.yml` | Hourly outside check of prod (`scripts/uptime.mjs`) — see `docs/CI.md` → Uptime |
+| `.github/workflows/uptime.yml` | Outside check of prod, as often as GitHub starts it (`scripts/uptime.mjs`) — see `docs/CI.md` → Uptime |
 | `dist/` | Built assets (git-ignored) |
 | `test/unit` | Pure logic (vitest, node) |
 | `test/integration` | Worker + D1 in workerd (`@cloudflare/vitest-plugin`) |

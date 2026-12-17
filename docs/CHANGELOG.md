@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.14 — 2026-12-17
+
+- **History shows names, not emails** (UI review #15): an entry says "Ann · 2 hr ago" instead of Ann's sign-in email.
+  Same for "Added by" on a bill, and for comments without a person. Someone whose email is no longer linked to anyone
+  in the trip still shows as that email: there is no name left to look up. Display only; stored data is unchanged.
+- **Uptime check asks for four starts an hour** instead of one: GitHub had run only 4 of about 44 hourly starts
+  (ISSUES #85). Still best effort, and the docs now say so. A cancelled run no longer counts as the previous check, so
+  a problem in that gap isn't missed.
+- `semver` 7.8.6 (moderate advisory GHSA-rfgr-cjwv-66j6, slow range parsing). Dev tooling only, never in the app.
+
 ## 0.12.13 — 2026-12-15
 
 - **Alerts and an uptime check**: an hourly GitHub Action (`uptime.yml`, `scripts/uptime.mjs`) checks prod from

@@ -8,6 +8,7 @@ import { parseBill, ValidationError } from "../../../src/lib/validate";
 import { downscaleImage } from "../image";
 import { promptPayPayload, renderQr } from "../promptpay";
 import { pickGroupDialog, withMissingMembers } from "./move";
+import { whoDid } from "../who";
 
 type Field = HTMLElement & { value: string; error: boolean; errorText: string; disabled: boolean; focus(): void; select(): void };
 type Select = HTMLElement & { value: string };
@@ -819,7 +820,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
               void loadComments(false);
             } }, t("common.undo")))
         : h("li", { class: "comment", dataset: { testid: "comment" } },
-          h("div", { class: "md-typescale-label-medium" }, nameOf(c.authorMemberId) ?? c.actor ?? t("bill.someone"),
+          h("div", { class: "md-typescale-label-medium" }, nameOf(c.authorMemberId) ?? whoDid(c.actor, members) ?? t("bill.someone"),
             h("span", { class: "muted" }, ` · ${new Date(c.createdAt).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" })}`)),
           h("div", { class: "comment-body md-typescale-body-medium" }, c.body),
           h("md-icon-button", { type: "button", class: "comment-del", "aria-label": t("bill.commentDelete"), dataset: { testid: "comment-delete" }, onclick: () => {
@@ -847,7 +848,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
   // ---------- layout ----------
   const title = bill ? (kind === "payment" ? t("bill.editPayment") : t("bill.edit")) : kind === "payment" ? t("bill.recordPayment") : t("bill.add");
   const meta = bill?.createdBy ? h("div", { class: "md-typescale-body-small muted", dataset: { testid: "bill-created-by" } },
-    bill.createdBy === "recurring" ? t("bill.addedAuto") : t("bill.addedBy", { name: bill.createdBy })) : null;
+    bill.createdBy === "recurring" ? t("bill.addedAuto") : t("bill.addedBy", { name: whoDid(bill.createdBy, members)! })) : null;
 
   const content =
     kind === "payment"

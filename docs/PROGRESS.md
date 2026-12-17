@@ -1,11 +1,11 @@
 # Progress
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-17_
 
-## Status: v0.12.13 (alerts + uptime check, bill dialog fixes) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version ccf7856a)
+## Status: v0.12.14 (names in history, more uptime starts) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version b01b3e45)
 
-Local 2026-12-15 (0.12.10): unit 214, integration 243, system 36, security 122 (+2 prod-only), E2E 502 (+3 skipped) on 5 browsers (Firefox back), rate limit 1 — green.
-Prod 2026-12-15 (69420bf1): system 36, security 115 (+9 local-only), E2E 182 (+20 local-only; Chromium + iPhone), rate limit 1 — green.
+Local 2026-12-17 (0.12.14): unit 241, integration 258, system 36, security 122 (+2 prod-only), E2E 535 (+5 skipped) on 5 browsers, rate limit 1 — green.
+Prod 2026-12-17 (b01b3e45): system 36, security 115 (+9 local-only), E2E 191 (+25 skipped; Chromium + iPhone), rate limit 1 — green.
 
 | Area | State |
 |------|-------|
@@ -180,7 +180,7 @@ Prod 2026-12-15 (69420bf1): system 36, security 115 (+9 local-only), E2E 182 (+2
 
 Review leftovers (not picked): ~~bill-dialog split chip scrolled out of view (4)~~ (0.12.13), two per-day numbers + truncated
 biggest bill (9), Settings as one long dialog (10), ~~short laptop bill dialog (11)~~ (0.12.13), sort as an icon (12),
-"group" vs "trip" wording (14), names instead of emails in history (15), bell label (16), avatar colours (17),
+"group" vs "trip" wording (14), ~~names instead of emails in history (15)~~ (0.12.14), bell label (16), avatar colours (17),
 confirm on the join page (18), empty-trip double message (19), ~~year in bill dates (20)~~ (0.12.12), notifications help (21).
 
 ## v0.12.2 status (security audit run 1)
@@ -206,8 +206,16 @@ reproduced (#68). Leads 6–11 not looked at yet (#68). Report: `~/security-audi
 
 | # | Item | State |
 |---|------|-------|
-| 4 | Error alerts + uptime check | ✅ hourly `uptime.yml`; sign-in page check works now, ⏳ the rest waits for the owner's `share-uptime` token (docs/CI.md → Uptime) |
+| 4 | Error alerts + uptime check | ✅ `uptime.yml` (best effort, not hourly: ISSUES #85); sign-in page check works now, ⏳ the rest waits for the owner's `share-uptime` token (docs/CI.md → Uptime) |
 | 6 | Bill dialog: split chip in view, laptop height (review #4, #11) | ✅ |
+
+## v0.12.14 status (backlog picks)
+
+| # | Item | State |
+|---|------|-------|
+| 1 | Uptime check runs too rarely | ✅ four starts an hour, docs corrected; ⏳ watch how often GitHub really runs it (ISSUES #85) |
+| 2 | `semver` advisory (dev only) | ✅ 7.8.6, `npm audit` clean |
+| 3 | Names instead of emails in history (review #15) | ✅ also "Added by" and comments |
 
 ## Next ideas (backlog)
 - Not picked yet: live FX rates, trip kitty (shared cash pot), copy trip, import Splitwise/KittySplit CSV, weekly

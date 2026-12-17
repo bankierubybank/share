@@ -11,6 +11,7 @@ import "@material/web/tabs/tabs.js";
 import "@material/web/tabs/primary-tab.js";
 
 import { formatDay } from "../dates";
+import { whoDid } from "../who";
 import { api, ApiError, type Activity, type Bill, type BillCategory, type BillTemplate, type Contact, type CustomCategory, type Group, type InviteStatus, type Member, type Recurrence, type Subgroup, type Summary, type TripPage } from "../api";
 import { clear, h, icon, snackbar } from "../dom";
 import { confirmDialog, openDialog, type MdDialog } from "../dialogs";
@@ -1160,7 +1161,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
         ? h("ol", { class: "activity-list", dataset: { testid: "activity-list" } }, items.map((a) =>
             h("li", { class: "activity-item", dataset: { testid: "activity-item" } },
               h("div", { class: "activity-text md-typescale-body-medium" }, describe(a)),
-              h("div", { class: "md-typescale-body-small muted" }, `${a.actor ?? t("activity.someone")} · `, h("time", { dateTime: a.at }, relTime(a.at))),
+              h("div", { class: "md-typescale-body-small muted" }, `${whoDid(a.actor, state.members) ?? t("activity.someone")} · `, h("time", { dateTime: a.at }, relTime(a.at))),
               a.restorable && !readOnly() && h("md-text-button", { dataset: { testid: "activity-restore" }, onclick: async () => {
                 await api.restoreBill(gid, a.entityId!);
                 snackbar(t("bill.restored"));

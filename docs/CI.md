@@ -20,7 +20,12 @@ migrations stay, so they must be backwards-compatible). Deploys never run in par
 
 ## Uptime and alerts (0.12.13)
 
-`uptime.yml` runs `scripts/uptime.mjs` every hour (GitHub may start it late). A failed run = GitHub emails the owner
+`uptime.yml` asks GitHub for a run of `scripts/uptime.mjs` four times an hour. **GitHub treats schedules as best effort
+and drops most of them**: with one start an hour only 4 of about 44 ran (2026-12-15 to 17), with gaps of 5–19 h. Four
+starts should shorten the gaps, not guarantee them: an alert can still come hours late. For a dependable check, point an
+outside uptime monitor (needs an account, owner) at the site and expect the 302 to the Access sign-in. How often it
+really runs: `gh run list --workflow uptime`. During an outage every run that starts sends an email (up to 4 an hour).
+A failed run = GitHub emails the owner
 (github.com → Settings → Notifications → Actions: email on, "only failed workflows" is enough).
 
 | Check | Needs the token | Reported |
@@ -29,7 +34,7 @@ migrations stay, so they must be backwards-compatible). Deploys never run in par
 | `/api/status` answers; the database answers | yes | every run until fixed |
 | A nightly job step failed | yes | once per failed night |
 | Nightly job overdue (> 26 h) | yes | once a day |
-| Unexpected error (500) | yes | once; several within an hour count as one |
+| Unexpected error (500) | yes | once; several between two runs count as one |
 
 Without the two secrets only the first row is checked and the run shows a warning. To turn on the rest (owner):
 

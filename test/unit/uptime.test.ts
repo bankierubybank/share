@@ -4,11 +4,12 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs script, no types
-import { problems as untyped } from "../../scripts/uptime.mjs";
+import { lastCheck as untypedLast, problems as untyped } from "../../scripts/uptime.mjs";
 
-// 0.12.13: the hourly outside check reports each problem once (not every hour).
+// 0.12.13: the outside check reports each problem once, however often (or late) GitHub starts it.
 type Status = { db: boolean; job: { at: string; failed: string[] } | null; lastError: { at: string; method: string; route: string } | null };
 const problems = untyped as (s: Status, since: number, now: number) => string[];
+const lastCheck = untypedLast as (runs: { conclusion: string; run_started_at: string }[]) => number | null;
 const T = (s: string) => Date.parse(`2026-12-${s}:00Z`);
 const ok: Status = { db: true, job: { at: "2026-12-15T00:17:00Z", failed: [] }, lastError: null };
 /** Days/hours with a problem reported, checking hourly (xx:43) over a range. */
@@ -33,6 +34,13 @@ describe("problems", () => {
     expect(problems(s, T("15T04:43"), T("15T09:00"))).toHaveLength(1);
   });
   it("a dead database is reported every time", () => expect(alerts({ ...ok, db: false }, "15T04:43", 3)).toHaveLength(3));
+});
+
+describe("lastCheck", () => {
+  const run = (conclusion: string, s: string) => ({ conclusion, run_started_at: `2026-12-${s}:00Z` });
+  it("skips runs that never checked, so their gap is still looked at", () =>
+    expect(lastCheck([run("cancelled", "15T05:07"), run("skipped", "15T04:52"), run("failure", "15T04:37"), run("success", "15T04:22")])).toBe(T("15T04:37")));
+  it("none yet", () => expect(lastCheck([run("cancelled", "15T05:07")])).toBeNull());
 });
 
 describe("uptime.mjs", () => {

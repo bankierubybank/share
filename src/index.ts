@@ -119,7 +119,7 @@ app.all("*", (c) => apiError(c, 405, "method_not_allowed", "method not allowed")
 app.onError((err, c) => {
   if (err instanceof ValidationError) return apiError(c, 400, "validation", err.message);
   console.error("unhandled", err);
-  // The hourly check reports it (docs/CI.md → Uptime). After the answer: a slow bucket must not hold the 500 back.
+  // The uptime check reports it (docs/CI.md → Uptime). After the answer: a slow bucket must not hold the 500 back.
   const recorded = recordError(c.env, c.req.method, c.req.path);
   try {
     c.executionCtx.waitUntil(recorded);

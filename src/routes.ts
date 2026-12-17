@@ -27,7 +27,7 @@ export type AppEnv = { Bindings: Env; Variables: { identity: string | null; test
 export type GroupEnv = { Bindings: Env; Variables: { identity: string | null; group: db.Group; me: string | null } };
 type GCtx = Context<GroupEnv>;
 
-export const VERSION = "0.12.13";
+export const VERSION = "0.12.14";
 export const RECEIPT_MAX = 2 * 1024 * 1024;
 const PURGE_DAYS = 30;
 /** Days a deleted trip stays in the bin (v0.10). */
@@ -127,7 +127,7 @@ api.get("/health", (c) => c.json({ ok: true, version: VERSION }));
 
 const noIdentity = (c: Context) => apiError(c, 401, "unauthorized", "sign in through Cloudflare Access");
 
-/** For the hourly outside check (scripts/uptime.mjs): database, last nightly run, last unexpected error. No trip data. */
+/** For the outside check (scripts/uptime.mjs): database, last nightly run, last unexpected error. No trip data. */
 api.get("/status", async (c) => {
   if (!c.get("identity")) return noIdentity(c);
   const [dbOk, status] = await Promise.all([
