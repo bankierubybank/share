@@ -155,7 +155,8 @@ h1, h2, p { margin: 0; }
 .top-app-bar {
   position: sticky;
   top: 0;
-  z-index: 10;
+  /* Above the Add bill button (20): the ⋮ menu opens from here and its last items reach the button's corner (0.12.15). */
+  z-index: 25;
   display: flex;
   align-items: center;
   gap: 4px;

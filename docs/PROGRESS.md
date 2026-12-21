@@ -1,11 +1,11 @@
 # Progress
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-21_
 
-## Status: v0.12.14 (names in history, more uptime starts) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version b01b3e45)
+## Status: v0.12.15 (no lost typing, Back closes dialogs, Share invites, trip details dialog) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 28805533)
 
-Local 2026-12-17 (0.12.14): unit 241, integration 258, system 36, security 122 (+2 prod-only), E2E 535 (+5 skipped) on 5 browsers, rate limit 1 — green.
-Prod 2026-12-17 (b01b3e45): system 36, security 115 (+9 local-only), E2E 191 (+25 skipped; Chromium + iPhone), rate limit 1 — green.
+Local 2026-12-21 (0.12.15): unit 241, integration 258, system 36, security 122 (+2 prod-only), E2E 575 (+5 skipped) on 5 browsers, rate limit 1 — green.
+Prod 2026-12-21 (28805533): system 36, security 115 (+9 local-only), E2E 207 (+25 skipped; Chromium + iPhone), rate limit 1 — green.
 
 | Area | State |
 |------|-------|
@@ -216,6 +216,18 @@ reproduced (#68). Leads 6–11 not looked at yet (#68). Report: `~/security-audi
 | 1 | Uptime check runs too rarely | ✅ four starts an hour, docs corrected; ⏳ watch how often GitHub really runs it (ISSUES #85) |
 | 2 | `semver` advisory (dev only) | ✅ 7.8.6, `npm audit` clean |
 | 3 | Names instead of emails in history (review #15) | ✅ also "Added by" and comments |
+
+## v0.12.15 status (UX review 2026-12-20)
+
+| # | Item | State |
+|---|------|-------|
+| 1 | Half-typed bill lost on Cancel / Escape | ✅ "Discard changes?" |
+| 2 | Phone Back left the trip, bill form left open | ✅ Back closes the dialog first |
+| 3 | Share sent a link new people can't open | ✅ Share dialog: invite link or trip link |
+| 4 | Settings dropped typed changes | ✅ trip details in their own dialog |
+
+Not picked from that review: compact header on phones (5), day average counts future days (6), English server
+errors in Thai (7), confirm on joining (8), empty bill flags only the description (9), polish (10–15).
 
 ## Next ideas (backlog)
 - Not picked yet: live FX rates, trip kitty (shared cash pot), copy trip, import Splitwise/KittySplit CSV, weekly

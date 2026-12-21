@@ -238,6 +238,65 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
 
   // ---------- actions ----------
 
+  /**
+   * Share (0.12.15, UX review #3): the trip link only opens for people already in the trip, so new people get an
+   * invite link. The invite token is shown only when it's made (the server keeps a hash): a link we no longer hold
+   * can only be replaced, which stops the old one, so that's said on the button.
+   */
+  async function shareDialog() {
+    const tripLink = h("md-outlined-button", { dataset: { testid: "share-trip-link" }, onclick: () => { d.close("cancel"); void share(); } },
+      icon("link", "icon"), t("share.tripBtn"));
+    const inviteBox = h("div", { class: "stack-sm" });
+    const paintInvite = () => {
+      const url = inviteShown ? `${location.origin}/join/${inviteShown.token}` : null;
+      const action = url ? null : state.invite?.active ? "new" : "create";
+      clear(inviteBox,
+        h("h3", { class: "md-typescale-title-small row tight" }, icon("person_add"), t("share.newTitle")),
+        h("p", { class: "md-typescale-body-small muted" }, t("share.newHelp")),
+        url && h("div", { class: "link-box md-typescale-body-small", dataset: { testid: "share-invite-url" } }, url),
+        action === "new" && h("p", { class: "md-typescale-body-small muted", dataset: { testid: "share-invite-replaces" } }, t("share.replaces")),
+        h("div", { class: "row wrap" },
+          url
+            ? h("md-filled-button", { dataset: { testid: "share-invite" }, onclick: () => { d.close("cancel"); void shareInvite(url); } },
+                icon("share", "icon"), t("share.inviteBtn"))
+            : h("md-filled-button", { dataset: { testid: "share-invite-create" }, onclick: async () => {
+                try {
+                  inviteShown = await api.createInvite(gid);
+                  state.invite = { active: true, expiresAt: inviteShown.expiresAt };
+                  paintInvite();
+                } catch (e) {
+                  snackbar(e instanceof Error ? e.message : t("common.saveFailed"));
+                }
+              } }, icon("add", "icon"), action === "new" ? t("invite.new") : t("invite.create"))));
+    };
+    paintInvite();
+    const d = h("md-dialog", { dataset: { testid: "share-dialog" } },
+      h("div", { slot: "headline" }, t("share.title")),
+      h("div", { slot: "content", class: "stack" },
+        !readOnly() && inviteBox,
+        h("div", { class: "stack-sm" },
+          h("h3", { class: "md-typescale-title-small row tight" }, icon("group"), t("share.inTitle")),
+          h("p", { class: "md-typescale-body-small muted" }, t("share.inHelp")),
+          h("div", { class: "row wrap" }, tripLink))),
+      h("div", { slot: "actions" }, h("md-text-button", { onclick: () => d.close("cancel") }, t("common.close")))) as MdDialog;
+    await openDialog(d);
+    render(); // the People tab's invite section shows the new link too
+  }
+
+  async function shareInvite(url: string) {
+    try {
+      if (navigator.share) return void (await navigator.share({ title: state.group.name, text: t("invite.shareText", { name: state.group.name }), url }));
+    } catch {
+      /* cancelled → copy */
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      snackbar(t("invite.copied"));
+    } catch {
+      snackbar(url);
+    }
+  }
+
   async function share() {
     const url = location.href;
     try {
@@ -283,6 +342,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
       item(t("menu.themeChange", { label: themeLabel[currentTheme()] }), currentTheme() === "dark" ? "dark_mode" : currentTheme() === "light" ? "light_mode" : "contrast", "theme-toggle",
         () => { setTheme(next[currentTheme()]); snackbar(themeLabel[currentTheme()]); }),
       item(t("lang.switchTo"), "translate", "lang-toggle", () => { setLang(lang() === "th" ? "en" : "th"); dispatch(); }),
+      !readOnly() && item(t("menu.details"), "edit", "trip-details", () => void editDetails()),
       item(t("menu.settings"), "settings", "group-settings", editGroup),
       item(t("auth.signOut"), "logout", "menu-sign-out", () => void askSignOut()),
     ) as HTMLElement & { open: boolean; show(): void; close(): void };
@@ -296,6 +356,9 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
   const settings = async () => (await import("./group-settings")).settings({ gid, state: () => state, isView, refresh });
   async function editGroup() {
     (await settings()).editGroup();
+  }
+  async function editDetails() {
+    (await settings()).editDetails();
   }
 
   // ---------- optimistic saves (#13) ----------
@@ -1235,7 +1298,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
     clear(root,
       h("a", { class: "skip-link", href: "#main" }, t("group.skip")),
       appBar(state.group.name, isView ? [] : [
-        h("md-icon-button", { "aria-label": t("group.shareLink"), onclick: share, dataset: { testid: "share-link" } }, icon("share")),
+        h("md-icon-button", { "aria-label": t("share.title"), onclick: () => void shareDialog(), dataset: { testid: "share-link" } }, icon("share")),
         ...overflowMenu(),
       ]),
       pullIndicator,

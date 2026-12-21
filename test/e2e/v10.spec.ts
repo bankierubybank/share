@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { addEqualBill, createGroup, fill, openAddBill, pickOption, uniq } from "./helpers";
+import { addEqualBill, createGroup, fill, openAddBill, openDetails, pickOption, uniq } from "./helpers";
 
 // v0.10 (review fixes): budget survives a currency switch (#1), an expired sign-in isn't "offline" (#2), deleted
 // trips go to a bin and come back (#3).
@@ -12,15 +12,15 @@ async function openSettings(page: import("@playwright/test").Page) {
 
 test("switching currency on a trip with a budget saves, keeping the stored amount like bills do", async ({ page }) => {
   await createGroup(page, `Cur ${uniq()}`, ["Ann", "Ben"], "THB");
-  await openSettings(page);
+  await openDetails(page);
   await fill(page, "edit-group-budget", "500");
   await page.getByTestId("edit-group-save").click();
   await expect(page.getByTestId("budget-text")).toHaveText("฿500.00 left of ฿500.00 budget");
-  await openSettings(page);
+  await openDetails(page);
   await pickOption(page, "edit-group-currency", "JPY");
   await expect(page.getByTestId("edit-group-budget").locator("input")).toHaveValue("50000");
   await page.getByTestId("edit-group-save").click();
-  await expect(page.getByTestId("settings-dialog")).toHaveCount(0);
+  await expect(page.getByTestId("details-dialog")).toHaveCount(0);
   await expect(page.getByTestId("budget-text")).toHaveText(/50,000 left of .*50,000 budget/);
 });
 

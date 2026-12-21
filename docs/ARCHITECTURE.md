@@ -52,7 +52,8 @@ Worker "share"  (src/index.ts, Hono)    run_worker_first = ["/api/*"], placement
 | `src/lib/ids.ts` | Random ids (base64url, 128-bit for groups) |
 | `migrations/*.sql` | D1 schema migrations |
 | `web/` | Frontend source (Vite root). `main.ts` app, `api.ts` client, `money.ts` formatting, `icons.ts` (bundled SVG Material Symbols), `theme.ts`, `promptpay.ts` (QR), `export.ts` (CSV), `image.ts` (receipt downscale), `views/` |
-| `web/src/views/` | `home.ts`, `group.ts` (also read-only `/v/` mode), `bill-dialog.ts`, `stats.ts`, `move.ts`, `join.ts` (invite links), `categories-dialog.ts`; (0.12) `group-settings.ts` (Settings dialog + delete / leave / merge, lazy), `group-activity.ts` (activity text), `scan-queue.ts` (several receipts, lazy) |
+| `web/src/router.ts`, `web/src/dialogs.ts` | (0.12.15) each open dialog owns a history entry (`onBack`): Back closes it first; `guardUnsaved` asks before discarding changes |
+| `web/src/views/` | `home.ts`, `group.ts` (also read-only `/v/` mode), `bill-dialog.ts`, `stats.ts`, `move.ts`, `join.ts` (invite links), `categories-dialog.ts`; (0.12) `group-settings.ts` (Settings dialog + delete / leave / merge, lazy; 0.12.15: trip details dialog), `group-activity.ts` (activity text), `scan-queue.ts` (several receipts, lazy) |
 | `web/src/` (others) | `i18n.ts` (TH/EN), `gestures.ts` (swipe/long-press/pull), `sample.ts` (onboarding), `categories.ts` (built-in + trip categories), `dialogs.ts`, `dom.ts` (`h()`), `router.ts`, `store.ts` (recent groups), `pwa.ts` (install), `offline.ts` (outbox + saved page), `push.ts` (subscribe), `remind.ts` (settle-up reminder text), `summary-image.ts` (canvas PNG) |
 | `web/public/sw.js` | Service worker: precache, cache-first bundles, offline shell, push + notification click |
 | `web/public/theme.js` | Tiny blocking script: applies saved light/dark before first paint |

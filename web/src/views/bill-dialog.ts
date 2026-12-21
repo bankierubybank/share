@@ -1,6 +1,6 @@
 import { api, ApiError, receiptUrl, type Bill, type BillCategory, type BillTemplate, type BillInput, type BillKind, type Comment, type CustomCategory, type Group, type Member, type ReceiptScan, type Split, type SplitMode, type Subgroup } from "../api";
 import { clear, h, icon, snackbar } from "../dom";
-import { openDialog, promptDialog, type MdDialog } from "../dialogs";
+import { cancelDialog, guardUnsaved, openDialog, promptDialog, type MdDialog } from "../dialogs";
 import { CURRENCIES, formatMoney, parseMoney, toInput } from "../money";
 import { CATEGORY_ORDER, categoryInfo } from "../categories";
 import { locale, t, tn } from "../i18n";
@@ -897,7 +897,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
     h("form", { slot: "content", id: "bill-form", novalidate: true, onsubmit: (e: Event) => { e.preventDefault(); save(); } }, content),
     h("div", { slot: "actions" },
       bill && h("md-text-button", { class: "danger push-left", onclick: remove, dataset: { testid: "bill-delete" } }, t("common.delete")),
-      h("md-text-button", { onclick: () => dialog.close("cancel"), dataset: { testid: "bill-cancel" } }, t("common.cancel")),
+      h("md-text-button", { onclick: () => void cancelDialog(dialog), dataset: { testid: "bill-cancel" } }, t("common.cancel")),
       saveBtn),
   ) as MdDialog;
 
@@ -912,9 +912,15 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
   void loadComments();
   if (fxOn) prefillRate();
   update();
+  // Unsaved changes (0.12.15, UX review #1): what Save would send, compared with what the dialog opened with.
+  // Comments and favourites save on their own, so they don't count.
+  const snapshot = () => JSON.stringify([buildBody(), !!pendingReceipt, removeReceipt, repeat]);
+  let opened = "";
+  guardUnsaved(dialog, () => opened !== "" && snapshot() !== opened);
   // Quick add: amount first.
   dialog.addEventListener("opened", () => {
     update(); // md-select values exist only after first render (QR + previews need them)
+    opened = snapshot();
     for (const row of [modeRow, categorySet]) revealSelected(row); // rows have a width only once shown
     if (!bill && kind === "expense") amount.focus();
   }, { once: true });

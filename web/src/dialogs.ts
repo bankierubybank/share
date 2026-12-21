@@ -1,15 +1,51 @@
 import { h } from "./dom";
 import { t } from "./i18n";
+import { onBack } from "./router";
 
 export type MdDialog = HTMLElement & { open: boolean; returnValue: string; show(): Promise<void>; close(v?: string): Promise<void> };
+
+/** Asks before a dialog with unsaved changes is cancelled (0.12.15, UX review #1). Set by `guardUnsaved`. */
+const guards = new WeakMap<MdDialog, () => boolean>();
+
+/**
+ * Cancel, Escape, a tap outside and Back ask "Discard changes?" while `dirty()` is true; Save closes as usual.
+ * Cancel buttons call `cancelDialog(d)` instead of `d.close("cancel")`.
+ */
+export function guardUnsaved(d: MdDialog, dirty: () => boolean) {
+  guards.set(d, dirty);
+  // md-dialog fires a cancelable "cancel" on Escape and on a tap outside.
+  d.addEventListener("cancel", (e) => {
+    if (!dirty()) return;
+    e.preventDefault();
+    void cancelDialog(d);
+  });
+}
+
+/** Closes with "cancel" unless it has unsaved changes the user wants to keep. Resolves true when it closed. */
+export async function cancelDialog(d: MdDialog): Promise<boolean> {
+  if (guards.get(d)?.() && !(await confirmDialog(t("discard.title"), t("discard.text"), t("discard.ok")))) return false;
+  await d.close("cancel");
+  return true;
+}
 
 /** Mounts a dialog, opens it, removes it from DOM after close. Resolves with returnValue. */
 export function openDialog(dialog: MdDialog): Promise<string> {
   document.body.appendChild(dialog);
+  // Back closes the dialog, not the page under it (asking first if it has unsaved changes).
+  let release: (() => void) | null = null;
+  const arm = () => {
+    release = onBack(() => {
+      release = null;
+      void cancelDialog(dialog).then((closed) => { if (!closed && dialog.isConnected) arm(); });
+    });
+  };
+  arm();
   return new Promise((resolve) => {
     // data-ready marks the end of the open animation (E2E waits for it before typing).
     dialog.addEventListener("opened", () => (dialog.dataset.ready = "1"), { once: true });
     dialog.addEventListener("closed", () => {
+      release?.();
+      release = null;
       resolve(dialog.returnValue);
       dialog.remove();
     }, { once: true });

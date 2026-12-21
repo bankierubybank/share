@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.12.15 — 2026-12-21
+
+From the 2026-12-20 UI/UX review (items 1–4).
+- **Typed work isn't thrown away**: closing a bill you've changed (Cancel, Escape, a tap outside, Back) asks
+  "Discard changes?". An untouched or unchanged bill still closes at once. Same for trip details.
+- **Back closes the open dialog first**: on phones, Back (or a swipe back) used to leave the trip and leave the bill
+  form floating over the home page. Each open dialog now has a history entry of its own (`onBack` in
+  `web/src/router.ts`).
+- **Share offers an invite link**: the Share icon opens a choice: an invite link for new people (made there if
+  needed; if one exists but this device no longer has it, it says a new one stops the old one) or the trip link for
+  people already in it. Before, it shared only the trip link, which new people can't open.
+- **Trip details have their own dialog** (⋮ → Trip details, or Settings → Edit trip details): name, currency, budget
+  and dates, with Save. Settings now only holds things that act at once, so its buttons can't drop typed changes.
+- On iPhone the Add bill button sat above the ⋮ menu and caught taps on its last item. The top bar is above it now.
+
 ## 0.12.14 — 2026-12-17
 
 - **History shows names, not emails** (UI review #15): an entry says "Ann · 2 hr ago" instead of Ann's sign-in email.

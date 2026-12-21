@@ -39,6 +39,7 @@ test("sign out from home: copies of my trips are gone, preferences stay, then th
   expect(after).toContain("share.theme");
 });
 
+// 0.12.15: on iPhone the Add bill button sat above the ⋮ menu and caught the tap on "Sign out" (menu one item longer).
 test("sign out from the trip menu asks first when changes made offline haven't been sent", async ({ page }) => {
   await createGroup(page, `Unsent ${uniq()}`, ["Ann", "Ben"]);
   const gid = new URL(page.url()).pathname.split("/").pop()!;

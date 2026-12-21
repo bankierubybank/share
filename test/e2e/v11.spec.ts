@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { addEqualBill, createGroup, fill, openAddBill, pickOption, saveBill, settled, showPanel, uniq } from "./helpers";
+import { addEqualBill, createGroup, fill, openAddBill, openDetails, pickOption, saveBill, settled, showPanel, uniq } from "./helpers";
 import type { Page } from "@playwright/test";
 
 // v0.11: receipt scan (#2, canned locally via SCAN_FAKE), trip dates + per-day chart (#7), offline edits/deletes (#8),
@@ -74,7 +74,7 @@ test("trip categories: make one from the bill dialog, use it, filter by it", asy
 test("trip dates: shown in the header, spending per day, budget pace", async ({ page }) => {
   await createGroup(page, `Dates ${uniq()}`, ["Ann", "Ben"], "THB");
   const d = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
-  await openSettings(page);
+  await openDetails(page);
   await fill(page, "edit-group-budget", "1000");
   await fill(page, "edit-group-start", d(-2));
   await fill(page, "edit-group-end", d(3));
@@ -86,10 +86,10 @@ test("trip dates: shown in the header, spending per day, budget pace", async ({ 
   await expect(page.getByTestId("day-chart")).toBeVisible();
   expect(await page.getByTestId("day-bar").count()).toBeGreaterThanOrEqual(6); // first → last trip day
   // Last day before the first is refused.
-  await openSettings(page);
+  await openDetails(page);
   await fill(page, "edit-group-end", d(-5));
   await page.getByTestId("edit-group-save").click();
-  await expect(page.getByTestId("settings-dialog")).toHaveCount(1);
+  await expect(page.getByTestId("details-dialog")).toHaveCount(1);
 });
 
 test("offline: an edit and a delete wait on the device, then sync", async ({ page, context }) => {

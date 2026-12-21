@@ -45,6 +45,13 @@ export async function pickOption(page: Page, selectTestId: string, label: string
   await select.locator("md-select-option", { hasText: label }).first().click();
 }
 
+/** Trip details (name, currency, budget, dates): their own dialog since 0.12.15 (UX review #4). */
+export async function openDetails(page: Page) {
+  await page.getByTestId("group-more").click();
+  await page.getByTestId("trip-details").click();
+  await expect(page.getByTestId("details-dialog")).toHaveAttribute("data-ready", "1");
+}
+
 export async function openAddBill(page: Page) {
   // Phones show Add bill only on the Bills tab (v0.12.1).
   if (!(await addBillBtn(page).isVisible())) await showPanel(page, "bills");

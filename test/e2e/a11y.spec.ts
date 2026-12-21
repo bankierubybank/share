@@ -24,6 +24,8 @@ const cases: [string, (page: Page) => Promise<void>, string?][] = [
   ["trip summary", async (page) => { await trip(page); await showPanel(page, "summary"); }],
   ["trip people + activity", async (page) => { await trip(page); await showPanel(page, "members"); }],
   ["settings dialog", async (page) => { await trip(page); await menu(page, "group-settings"); await dialog(page, "settings-dialog"); }, "settings-dialog"],
+  ["trip details dialog", async (page) => { await trip(page); await menu(page, "trip-details"); await dialog(page, "details-dialog"); }, "details-dialog"],
+  ["share dialog", async (page) => { await trip(page); await page.getByTestId("share-link").click(); await dialog(page, "share-dialog"); }, "share-dialog"],
   ["shortcuts dialog", async (page) => { await trip(page); await menu(page, "shortcuts-help"); await dialog(page, "shortcuts-dialog"); }, "shortcuts-dialog"],
   ["summary image dialog", async (page) => { await trip(page); await menu(page, "export-image"); await dialog(page, "image-dialog"); }, "image-dialog"],
   ["person dialog", async (page) => { await trip(page); await showPanel(page, "members"); await page.getByTestId("add-member-btn").click(); await dialog(page, "member-dialog"); }, "member-dialog"],

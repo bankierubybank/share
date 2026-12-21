@@ -1,19 +1,13 @@
 import { test, expect } from "./fixtures";
-import { addEqualBill, createGroup, fill, openAddBill, pickOption, settled, showPanel, uniq } from "./helpers";
+import { addEqualBill, createGroup, fill, openAddBill, openDetails, pickOption, settled, showPanel, uniq } from "./helpers";
 
 // v0.9: trip budget (#4), reminders (#6), offline bill entry (#8), summary image (#10), undo instead of
 // "are you sure?" (#12).
 const remote = !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(process.env.TARGET_URL ?? "http://localhost:8787");
 
-async function openSettings(page: import("@playwright/test").Page) {
-  await page.getByTestId("group-more").click();
-  await page.getByTestId("group-settings").click();
-  await expect(page.getByTestId("settings-dialog")).toHaveAttribute("data-ready", "1");
-}
-
 test("a trip budget shows what's left, then how much over", async ({ page }) => {
   await createGroup(page, `Budget ${uniq()}`, ["Ann", "Ben"], "THB");
-  await openSettings(page);
+  await openDetails(page);
   await fill(page, "edit-group-budget", "500");
   await page.getByTestId("edit-group-save").click();
   await expect(page.getByTestId("budget-text")).toHaveText("฿500.00 left of ฿500.00 budget");
@@ -24,7 +18,7 @@ test("a trip budget shows what's left, then how much over", async ({ page }) => 
   await expect(page.getByTestId("budget-text")).toHaveText("฿100.00 over the ฿500.00 budget");
   await expect(page.getByTestId("budget")).toHaveClass(/over/);
   // Clearing it removes the bar.
-  await openSettings(page);
+  await openDetails(page);
   await fill(page, "edit-group-budget", "");
   await page.getByTestId("edit-group-save").click();
   await expect(page.getByTestId("budget")).toHaveCount(0);
