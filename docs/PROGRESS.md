@@ -6,6 +6,7 @@ _Last updated: 2026-12-23_
 
 GitHub `ci` 2026-12-23 (PR #10, 58c58c4): unit 250, integration 258, system 36, security 122 (+2 prod-only), E2E 635 (+5 skipped) on 5 browsers, rate limit 1 — green in 8 min.
 Prod 2026-12-23 (02d4c2f4): system 36, security 115 (+9 local-only), E2E 229 (+27 skipped; Chromium + iPhone), rate limit 1 — green. The first deploy (935d838d) had one iPhone failure: ISSUES #91.
+CI 2026-12-23 (PR #11, no app change): advisory and migration checks added, docs-only changes skip the tests — all green.
 
 | Area | State |
 |------|-------|
