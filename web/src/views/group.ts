@@ -10,7 +10,7 @@ import "@material/web/progress/circular-progress.js";
 import "@material/web/tabs/tabs.js";
 import "@material/web/tabs/primary-tab.js";
 
-import { formatDay } from "../dates";
+import { formatDay, spendDays } from "../dates";
 import { whoDid } from "../who";
 import { api, ApiError, type Activity, type Bill, type BillCategory, type BillTemplate, type Contact, type CustomCategory, type Group, type InviteStatus, type Member, type Recurrence, type Subgroup, type Summary, type TripPage } from "../api";
 import { clear, h, icon, snackbar } from "../dom";
@@ -171,6 +171,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
           h("md-list-item", {
             type: "button", dataset: { testid: `claim-${m.name}` },
             onclick: async () => {
+              if (!(await confirmDialog(t("join.confirmTitle", { name: m.name }), t("group.claimConfirm", { name: m.name }), t("join.confirmOk")))) return;
               try {
                 await api.setMe(gid, m.id);
                 renderGroup(root, gid);
@@ -338,7 +339,8 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
       item(t("menu.print"), "print", "export-print", printPdf),
       item(t("menu.image"), "image", "export-image", () => void summaryImage()),
       !isView && !readOnly() && item(t("scanq.menu"), "document_scanner", "scan-many", () => void scanMany()),
-      item(t("keys.menu"), "keyboard", "shortcuts-help", () => void shortcutsHelp()),
+      // Phones have no keyboard to use them with (UX review #13); "?" still opens the list.
+      window.matchMedia("(min-width: 600px)").matches && item(t("keys.menu"), "keyboard", "shortcuts-help", () => void shortcutsHelp()),
       item(t("menu.themeChange", { label: themeLabel[currentTheme()] }), currentTheme() === "dark" ? "dark_mode" : currentTheme() === "light" ? "light_mode" : "contrast", "theme-toggle",
         () => { setTheme(next[currentTheme()]); snackbar(themeLabel[currentTheme()]); }),
       item(t("lang.switchTo"), "translate", "lang-toggle", () => { setLang(lang() === "th" ? "en" : "th"); dispatch(); }),
@@ -701,7 +703,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
     if (!bills.length)
       return h("section", { class: "card empty", dataset: { testid: "bills-empty" }, "aria-label": t("tab.bills") },
         icon("receipt_long"),
-        h("p", { class: "md-typescale-body-large" }, t("bills.none")),
+        // The trip header already says "No bills yet"; here only what to do about it.
         h("p", { class: "md-typescale-body-medium muted" }, readOnly() ? t("bills.archivedEmpty") : t("bills.addFirst")),
         addBillButton(),
         state.recurring.some((r) => r.active) && h("md-text-button", { onclick: showRecurring }, icon("repeat", "icon"), t("recurring.title")));
@@ -816,12 +818,14 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
     const sums = new Map<string, number>();
     for (const b of expenses) sums.set(b.date, (sums.get(b.date) ?? 0) + b.amount);
     const max = Math.max(1, ...shown.map((d) => sums.get(d) ?? 0));
-    const total = shown.reduce((a, d) => a + (sums.get(d) ?? 0), 0);
+    // Over the days so far, not the ones still to come (0.12.16, UX review #6); same rule as Trip stats' "Per day".
+    const total = expenses.reduce((a, b) => a + b.amount, 0);
+    const avgDays = spendDays(from, dates[dates.length - 1], state.group.endDate, localToday());
     const label = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
     const today = localToday();
     return h("section", { class: "card flush", "aria-labelledby": "day-chart-title" },
       h("div", { class: "card-head" }, h("h2", { class: "md-typescale-title-medium", id: "day-chart-title" }, t("chart.perDay")),
-        h("span", { class: "md-typescale-body-medium muted tabular", dataset: { testid: "day-avg" } }, t("chart.avgDay", { amount: money(Math.round(total / shown.length)) }))),
+        h("span", { class: "md-typescale-body-medium muted tabular", dataset: { testid: "day-avg" } }, t("chart.avgDay", { amount: money(Math.round(total / avgDays)) }))),
       h("div", { class: "perday-chart", role: "list", dataset: { testid: "day-chart" } },
         shown.map((d) => {
           const v = sums.get(d) ?? 0;
@@ -885,7 +889,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
         state.members.length > 1 && viewAsSelect()),
       bal
         ? h("p", { class: "hero-net md-typescale-headline-medium tabular", dataset: { testid: "my-net" } }, net)
-        : h("p", { class: `hero-net md-typescale-headline-medium ${state.bills.length ? "tabular" : ""}` }, state.bills.length ? money(summary.total) : t("hero.nothingYet")),
+        : h("p", { class: `hero-net md-typescale-headline-medium ${state.bills.length ? "tabular" : ""}` }, state.bills.length ? money(summary.total) : readOnly() ? t("bills.none") : t("hero.nothingYet")),
       bal && h("p", { class: "md-typescale-body-medium hero-sub tabular" }, t(you ? "hero.youPaid" : "mycard.spent", { paid: money(bal.paid), owed: money(bal.owed) })),
       actions.length > 0 && h("ul", { class: "hero-actions", "aria-label": t("summary.whoPays") }, actions,
         actions.length > 2 && h("li", { class: "more" },
@@ -977,7 +981,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
       dayChart(),
       settleHistory(),
       statsMod && (() => {
-        const st = statsMod!.computeStats(state.bills, state.members);
+        const st = statsMod!.computeStats(state.bills, state.members, state.group, localToday());
         return st ? statsMod!.statsCard(st, money, memberName) : null;
       })());
   }

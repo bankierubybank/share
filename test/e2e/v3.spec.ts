@@ -140,6 +140,7 @@ test("read-only view link: create, open, revoke (#12)", async ({ page }) => {
   expect(url).not.toContain(groupUrl.split("/g/")[1]); // view id ≠ edit id
   await page.getByTestId("view-link-revoke").isVisible();
   await page.keyboard.press("Escape");
+  await expect(page.getByTestId("settings-dialog")).toHaveCount(0);
 
   await page.goto(url);
   await expect(page.getByTestId("view-banner")).toBeVisible();

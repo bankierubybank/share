@@ -52,6 +52,7 @@ test.describe("joining as someone else (local: header-based identities)", () => 
     await expect(ben.getByTestId("join-title")).toContainText(name);
     await expect(ben.getByTestId("join-member-Ann")).toContainText(/Already joined/);
     await ben.getByTestId("join-member-Ben").click();
+    await ben.getByTestId("confirm-ok").click();
     await expect(ben).toHaveURL(new RegExp(`/g/${gid}$`));
     await expect(ben.getByTestId("group-title")).toHaveText(name);
     await showPanel(ben, "members");

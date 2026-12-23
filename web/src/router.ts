@@ -47,7 +47,8 @@ const backHandlers: (() => void)[] = [];
 let ownBacks = 0;
 let waiting: (() => void)[] = [];
 
-function afterPendingBack(fn: () => void) {
+/** Runs `fn` once our own history.back() has landed (at once when none is on its way). */
+export function afterPendingBack(fn: () => void) {
   if (ownBacks > 0) waiting.push(fn);
   else fn();
 }
@@ -65,19 +66,23 @@ export function onBack(onBackFn: () => void): () => void {
     backHandlers.splice(i, 1);
     ownBacks++;
     history.back();
+    // Should its popstate never come, don't leave navigation waiting (or swallow the next real Back).
+    ownBackTimer = window.setTimeout(ownBackLanded, 1000);
   });
 }
 
+let ownBackTimer = 0;
+function ownBackLanded() {
+  clearTimeout(ownBackTimer);
+  ownBacks = 0; // never more than one: a second one waits for the first
+  const run = waiting;
+  waiting = [];
+  // Through afterPendingBack again: one of these may start another history.back() the rest must wait for.
+  run.forEach(afterPendingBack);
+}
+
 window.addEventListener("popstate", () => {
-  if (ownBacks > 0) {
-    ownBacks--;
-    if (ownBacks === 0) {
-      const run = waiting;
-      waiting = [];
-      run.forEach((fn) => fn());
-    }
-    return;
-  }
+  if (ownBacks > 0) return ownBackLanded();
   const top = backHandlers.pop();
   if (top) return top();
   dispatch();

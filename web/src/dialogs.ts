@@ -1,6 +1,8 @@
+// Here, not only in the trip page: home (Sign out) and the join page ask questions too (ISSUES #90).
+import "@material/web/dialog/dialog.js";
 import { h } from "./dom";
 import { t } from "./i18n";
-import { onBack } from "./router";
+import { afterPendingBack, onBack } from "./router";
 
 export type MdDialog = HTMLElement & { open: boolean; returnValue: string; show(): Promise<void>; close(v?: string): Promise<void> };
 
@@ -43,11 +45,19 @@ export function openDialog(dialog: MdDialog): Promise<string> {
   return new Promise((resolve) => {
     // data-ready marks the end of the open animation (E2E waits for it before typing).
     dialog.addEventListener("opened", () => (dialog.dataset.ready = "1"), { once: true });
-    dialog.addEventListener("closed", () => {
+    const letGo = () => {
       release?.();
       release = null;
-      resolve(dialog.returnValue);
-      dialog.remove();
+    };
+    // The history entry goes as the dialog starts to close, and callers go on only once that has landed: a pending
+    // history.back() cancels a page load started right after it, e.g. sign-out's (0.12.16, ISSUES #89).
+    dialog.addEventListener("close", letGo);
+    dialog.addEventListener("closed", () => {
+      letGo();
+      afterPendingBack(() => {
+        dialog.remove();
+        resolve(dialog.returnValue);
+      });
     }, { once: true });
     // Wait one frame so the element upgrades before opening (Safari).
     requestAnimationFrame(() => dialog.show());

@@ -408,13 +408,7 @@ md-outlined-select { min-width: 0; max-width: 100%; }
 /* stats (#11): single-hue bars, value in tooltip/aria-label */
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; padding: 4px 20px 12px; }
 .stat-tile { padding: 10px 12px; border-radius: 12px; background: var(--md-sys-color-surface-container); min-width: 0; }
-.stat-tile .md-typescale-title-medium { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.day-chart { display: flex; align-items: flex-end; gap: 2px; height: 120px; padding: 8px 20px 16px; overflow-x: auto; }
-.day-col { flex: 1 0 14px; max-width: 40px; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.day-bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; }
-.day-bar { width: 100%; background: var(--md-sys-color-primary); border-radius: 4px 4px 0 0; min-height: 0; }
-.day-label { color: var(--md-sys-color-on-surface-variant); }
-@media (forced-colors: active) { .day-bar { background: CanvasText; } }
+.stat-tile .md-typescale-title-medium { white-space: normal; overflow-wrap: anywhere; } /* long bill names wrap: cutting them hid the amount */
 
 /* read-only link */
 .link-box { padding: 8px 12px; border-radius: 8px; background: var(--md-sys-color-surface-container-high); overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
@@ -508,6 +502,9 @@ md-list-item[data-testid="bill-item"] .bill-end .md-typescale-title-small { font
 @media (max-width: 599px) {
   .hero h1 { font-size: 30px; line-height: 38px; }
 }
+/* Boxes line up by their tops, also when one shows an error below. */
+.name-row { align-items: flex-start; }
+.name-row > md-outlined-text-field { flex: 1 1 140px; min-width: 0; }
 .currency-select { min-width: 136px; } /* fits the floated "Currency" label (TH: สกุลเงิน) */
 
 /* ---------- v0.8 ---------- */

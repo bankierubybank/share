@@ -4,6 +4,7 @@ import { cancelDialog, guardUnsaved, openDialog, promptDialog, type MdDialog } f
 import { CURRENCIES, formatMoney, parseMoney, toInput } from "../money";
 import { CATEGORY_ORDER, categoryInfo } from "../categories";
 import { locale, t, tn } from "../i18n";
+import { serverText } from "../server-text";
 import { parseBill, ValidationError } from "../../../src/lib/validate";
 import { downscaleImage } from "../image";
 import { promptPayPayload, renderQr } from "../promptpay";
@@ -436,7 +437,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
     if (/fx\.rate/.test(msg)) return t("bill.err.rate");
     if (/split\.members must be a non-empty/.test(msg)) return t("bill.err.noPerson");
     if (/members must be a non-empty/.test(msg)) return t("bill.err.itemPerson");
-    return msg.charAt(0).toUpperCase() + msg.slice(1);
+    return serverText("validation", msg);
   }
 
   function update() {
@@ -647,10 +648,20 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
   function checkedBody(): BillInput | null {
     formError.textContent = "";
     description.error = amount.error = false;
+    // Everything that's missing is marked at once, the first one (top of the form) focused (0.12.16, UX review #9).
+    const missing: Field[] = [];
+    if (!amount.disabled && !((parseMoney(amount.value, currency) ?? 0) > 0)) {
+      amount.error = true;
+      amount.errorText = t("bill.err.amount");
+      missing.push(amount);
+    }
     if (kind === "expense" && !description.value.trim()) {
       description.error = true;
       description.errorText = t("bill.whatRequired");
-      description.focus();
+      missing.push(description);
+    }
+    if (missing.length) {
+      missing[0].focus();
       return null;
     }
     if (kind === "payment" && paidBy.value === receiver.value) {

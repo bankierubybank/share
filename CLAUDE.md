@@ -9,18 +9,21 @@ Read first: `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/PROGRESS.md`, `docs/ISS
 
 1. Change code + add/adjust tests (unit / integration / system / security / E2E as relevant).
    New migration? `npm run db:verify` first; before applying remotely `npx wrangler d1 export share-db --remote --output .tmp/prod-before-XXXX.sql`.
-2. **Test locally**: `npm run test:local` — must be fully green.
-3. **Deploy**: `npm run deploy` (build → remote D1 migrations → `wrangler deploy`).
+2. **Test on GitHub**: locally only typecheck, unit tests and the specs the change touches. Then commit to a branch, push
+   it and open a PR (see 6): `ci` runs the full gate (`npm run test:local`, split over parallel jobs) and must be fully green on the
+   commit being released. GitHub down? Run `npm run test:local` on the Mac instead.
+3. **Deploy** that commit from the Mac: `npm run deploy` (build → remote D1 migrations → `wrangler deploy`).
 4. **Test prod**: `npm run test:prod` (needs `.env.test`, see `.env.test.example`).
 5. **Update docs**: `docs/CHANGELOG.md` (what changed), `docs/PROGRESS.md` (status), `docs/ISSUES.md`
    (bugs found/fixed, open problems), `docs/ARCHITECTURE.md` / `docs/API.md` if design/contract changed.
-6. **Commit** (Conventional Commits). **Push** to `origin` = https://github.com/bankierubybank/share (public):
+6. **Merge** the PR once prod tests pass (a last docs-only status commit needn't wait for another `ci`).
+   Commits: Conventional Commits. **Push** to `origin` = https://github.com/bankierubybank/share (public):
    `GH_TOKEN=$(gh auth token -u bankierubybank) git push` (the active `gh` account is a work account without
    access). Commit email for this repo: `chatchai.wongdet@gmail.com` (never the work address — the repo is public).
    Pushing `main` runs `ci`, then `deploy` (see docs/CI.md) once its secrets exist.
 
-Steps 2→3→4 = `npm run ship`. Never deploy if local fails; never commit if prod tests fail
-(fix forward or `npx wrangler rollback`).
+`npm run ship` = full gate on the Mac → 3 → 4 (fallback). Never deploy unless the full gate is green; never merge if
+prod tests fail (fix forward or `npx wrangler rollback`).
 
 ## Conventions
 
@@ -37,7 +40,7 @@ Steps 2→3→4 = `npm run ship`. Never deploy if local fails; never commit if p
 - Material buttons inside a `<form>` default to `type=submit` — always pass `type: "button"`.
 - All UI text goes through `t()` (`web/src/i18n.ts`); add the key to `en` AND `th` (compile error otherwise).
   Keys ending `.one` / `.other` are plural pairs for `tn()` (never use them for anything else); both languages need
-  the same `{params}`.
+  the same `{params}`. A new server error message needs a Thai text: `web/src/server-text.ts` (a unit test checks).
 - Heavy UI (dialogs, stats, export, move) is lazy: `const loadX = () => import("./x")`. Group-only Material
   components are imported in `views/group.ts`, not `main.ts` (home stays small; E2E checks this).
 - Request bodies: never `arrayBuffer()` an unbounded body — use `readLimited()` (`src/lib/body.ts`).

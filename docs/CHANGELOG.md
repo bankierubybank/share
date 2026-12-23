@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.12.17 — 2026-12-23
+
+The rest of the small items from the 2026-12-20 UI/UX review (7, 8, 10–15). Released together with 0.12.16.
+- **Joining asks first**: tapping a name on an invite link, or on a trip nobody is linked to yet, asks "Join as Ben?"
+  before linking your sign-in to that person.
+- **Errors are in the page's language**: the server still answers in English (docs/API.md); `web/src/server-text.ts`
+  gives known errors their own text in both languages, and any other error a Thai text by its code. A unit test reads
+  every error in `src/` and fails if one would show in English on the Thai page.
+- One word for a trip: "trip" / "ทริป" everywhere, no more "group" / "กลุ่ม" (subgroups keep their name).
+- Trip stats: a long bill name wraps instead of being cut off together with its amount.
+- An empty trip says "No bills yet" once. Phones no longer list "Keyboard shortcuts" in the ⋮ menu. The name and
+  currency boxes on home line up. The language button's accessible name starts with its visible text.
+- Fixed: Sign out on home with unsent changes did nothing if no trip had been opened first (ISSUES #90).
+- Release process: the full test gate now runs on GitHub, on the pull request, instead of on the Mac (docs/CI.md).
+
+## 0.12.16 — 2026-12-23
+
+From the 2026-12-20 UI/UX review (items 6 and 9).
+- **"A day on average" leaves out days still to come**: mid-trip it divided by every trip day, the future ones too
+  (฿4,592.86 where Trip stats said ฿5,905.11). Both now use one rule (`spendDays`, `web/src/dates.ts`): from the
+  trip's first day up to today, or the last bill if later, never past the trip's end. Trip stats' "Per day" now
+  also counts quiet days inside the trip's dates.
+- Trip stats lost its own per-day chart: it repeated "Spending per day" just above it.
+- **Saving an empty bill marks every missing field**: the amount and the description, with the amount focused.
+  Before, only the description was marked and the missing amount was found on the next try.
+- **A page load started while a dialog closes is no longer cancelled** (a 0.12.15 side effect, ISSUES #89): the
+  dialog's own history step now happens as it starts to close, and code waiting for the dialog goes on after it.
+- Dependencies (Dependabot #9): hono 5.0.3, icons 0.51, wrangler 4.176, TypeScript 7.1, vite 8.4.4, Playwright 1.66.1.
+
 ## 0.12.15 — 2026-12-21
 
 From the 2026-12-20 UI/UX review (items 1–4).

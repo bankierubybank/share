@@ -141,7 +141,7 @@ export function renderHome(root: HTMLElement) {
         }
       },
     },
-    h("div", { class: "row wrap" }, h("div", { class: "grow" }, nameField), currency),
+    h("div", { class: "row wrap name-row" }, nameField, currency),
     memberField,
     chips,
     h("div", { class: "row end" }, createBtn),
@@ -362,7 +362,7 @@ export function renderHome(root: HTMLElement) {
       h("div", { class: "brand" }, icon("receipt_long"), h("span", { class: "md-typescale-title-large" }, "Share")),
       h("div", { class: "actions push-right" },
         h("md-text-button", {
-          "aria-label": t("lang.switchAria"), title: t("lang.switchAria"), dataset: { testid: "lang-toggle-home" },
+          "aria-label": `${t("lang.switchTo")}: ${t("lang.switchAria")}`, title: t("lang.switchAria"), dataset: { testid: "lang-toggle-home" },
           onclick: () => { setLang(lang() === "th" ? "en" : "th"); dispatch(); },
         }, icon("translate", "icon"), t("lang.switchTo")),
         installButton(),

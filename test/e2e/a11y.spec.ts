@@ -26,7 +26,13 @@ const cases: [string, (page: Page) => Promise<void>, string?][] = [
   ["settings dialog", async (page) => { await trip(page); await menu(page, "group-settings"); await dialog(page, "settings-dialog"); }, "settings-dialog"],
   ["trip details dialog", async (page) => { await trip(page); await menu(page, "trip-details"); await dialog(page, "details-dialog"); }, "details-dialog"],
   ["share dialog", async (page) => { await trip(page); await page.getByTestId("share-link").click(); await dialog(page, "share-dialog"); }, "share-dialog"],
-  ["shortcuts dialog", async (page) => { await trip(page); await menu(page, "shortcuts-help"); await dialog(page, "shortcuts-dialog"); }, "shortcuts-dialog"],
+  ["shortcuts dialog", async (page) => { await trip(page); await page.locator("body").click({ position: { x: 5, y: 300 } }); await page.keyboard.press("?"); await dialog(page, "shortcuts-dialog"); }, "shortcuts-dialog"],
+  ["join confirmation", async (page) => {
+    await page.route("**/api/join/*", (r) => r.fulfill({ json: { group: { name: "Trip", currency: "THB" }, members: [{ id: "m1", name: "Ann", taken: false }], joined: false, groupId: null } }));
+    await page.goto(`/join/${"a".repeat(22)}`);
+    await page.getByTestId("join-member-Ann").click();
+    await dialog(page, "confirm-dialog");
+  }, "confirm-dialog"],
   ["summary image dialog", async (page) => { await trip(page); await menu(page, "export-image"); await dialog(page, "image-dialog"); }, "image-dialog"],
   ["person dialog", async (page) => { await trip(page); await showPanel(page, "members"); await page.getByTestId("add-member-btn").click(); await dialog(page, "member-dialog"); }, "member-dialog"],
   ["category dialog", async (page) => {

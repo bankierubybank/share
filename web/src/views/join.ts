@@ -2,6 +2,7 @@
 // the server links their Access identity to that person, then we open the trip.
 import "@material/web/progress/circular-progress.js";
 import { api, ApiError, type JoinInfo } from "../api";
+import { confirmDialog } from "../dialogs";
 import { clear, h, icon, snackbar } from "../dom";
 import { navigate } from "../router";
 import { t } from "../i18n";
@@ -73,6 +74,8 @@ export async function renderJoin(root: HTMLElement, token: string) {
           type: "button", disabled: m.taken, dataset: { testid: `join-member-${m.name}` },
           onclick: async () => {
             if (m.taken) return;
+            // One wrong tap would link you to someone else's bills, and only they could sort it out (UX review #8).
+            if (!(await confirmDialog(t("join.confirmTitle", { name: m.name }), t("join.confirmText", { name: m.name, trip: name }), t("join.confirmOk")))) return;
             try {
               done((await api.join(token, { memberId: m.id })).groupId);
             } catch (e) {

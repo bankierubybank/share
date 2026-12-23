@@ -38,7 +38,7 @@ Prod 2026-12-21 (28805533): system 36, security 115 (+9 local-only), E2E 207 (+2
   `deploy` fails at its first Cloudflare step after each green `ci` (no harm, nothing deployed).
 - Checked 2026-10-30: the Worker has no secrets yet (`VAPID_PRIVATE_KEY` above still to do). Re-checked 2026-12-03:
   the GitHub repo still has no Actions secrets.
-- Dependabot: all open PRs merged 2026-12-14 — #1 Actions, #7 vitest 5.1.2 (superseded #3), #6 minor/patch group, #8 hono 5 (shipped as 0.12.8).
+- Dependabot: all open PRs merged 2026-12-14 — #1 Actions, #7 vitest 5.1.2 (superseded #3), #6 minor/patch group, #8 hono 5 (shipped as 0.12.8). #9 (8 minor/patch updates) merged 2026-12-23, shipped as 0.12.17.
 - 0.12.7's streamed backup checked on prod 2026-12-14: `backups/2026-12-14.json.gz` parses, all 11 tables, 274 rows.
   #5 npm minor/patch group merged 2026-12-07 after its CI went green on the 0.12.5 fix; shipped as 0.12.6.
 ## v0.2 feature status (backlog picks)
@@ -178,10 +178,10 @@ Prod 2026-12-21 (28805533): system 36, security 115 (+9 local-only), E2E 207 (+2
 | 8 | "Who pays whom" twice | ✅ |
 | 13 | "Spent" meant "paid" | ✅ |
 
-Review leftovers (not picked): ~~bill-dialog split chip scrolled out of view (4)~~ (0.12.13), two per-day numbers + truncated
-biggest bill (9), Settings as one long dialog (10), ~~short laptop bill dialog (11)~~ (0.12.13), sort as an icon (12),
-"group" vs "trip" wording (14), ~~names instead of emails in history (15)~~ (0.12.14), bell label (16), avatar colours (17),
-confirm on the join page (18), empty-trip double message (19), ~~year in bill dates (20)~~ (0.12.12), notifications help (21).
+Review leftovers (not picked): ~~bill-dialog split chip scrolled out of view (4)~~ (0.12.13), ~~two per-day numbers + truncated
+biggest bill (9)~~ (0.12.16, 0.12.17), ~~Settings as one long dialog (10)~~ (0.12.15), ~~short laptop bill dialog (11)~~ (0.12.13), sort as an icon (12),
+~~"group" vs "trip" wording (14)~~ (0.12.17), ~~names instead of emails in history (15)~~ (0.12.14), bell label (16), avatar colours (17),
+~~confirm on the join page (18), empty-trip double message (19)~~ (0.12.17), ~~year in bill dates (20)~~ (0.12.12), notifications help (21).
 
 ## v0.12.2 status (security audit run 1)
 
@@ -226,8 +226,8 @@ reproduced (#68). Leads 6–11 not looked at yet (#68). Report: `~/security-audi
 | 3 | Share sent a link new people can't open | ✅ Share dialog: invite link or trip link |
 | 4 | Settings dropped typed changes | ✅ trip details in their own dialog |
 
-Not picked from that review: compact header on phones (5), day average counts future days (6), English server
-errors in Thai (7), confirm on joining (8), empty bill flags only the description (9), polish (10–15).
+Not picked from that review: compact header on phones (5), ~~day average counts future days (6)~~ (0.12.16), ~~English
+server errors in Thai (7), confirm on joining (8)~~ (0.12.17), ~~empty bill flags only the description (9)~~ (0.12.16), ~~polish (10–15)~~ (0.12.17).
 
 ## Next ideas (backlog)
 - Not picked yet: live FX rates, trip kitty (shared cash pot), copy trip, import Splitwise/KittySplit CSV, weekly

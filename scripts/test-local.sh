@@ -10,10 +10,16 @@ COMPAT_PROJECTS=${COMPAT_PROJECTS:-"chromium firefox webkit mobile-chrome mobile
 
 step() { printf '\n\033[1;36m▶ %s\033[0m\n' "$*"; }
 
-step "typecheck";   npm run -s typecheck
-step "unit";        npm run -s test:unit
+# PART=all (default) runs everything; CI splits it over parallel jobs: PART=server (all but E2E) and PART=e2e.
+PART=${PART:-all}
+case "$PART" in all|server|e2e) ;; *) echo "PART must be all, server or e2e"; exit 1;; esac
+
+if [ "$PART" != e2e ]; then
+  step "typecheck";   npm run -s typecheck
+  step "unit";        npm run -s test:unit
+fi
 step "build";       npm run -s build
-step "integration"; npm run -s test:integration
+if [ "$PART" != e2e ]; then step "integration"; npm run -s test:integration; fi
 step "migrate local D1"; npx wrangler d1 migrations apply share-db --local >/dev/null
 
 STARTED=""
@@ -28,10 +34,14 @@ if ! curl -sf "$TARGET_URL/api/health" >/dev/null; then
   for _ in $(seq 1 60); do curl -sf "$TARGET_URL/api/health" >/dev/null && break; sleep 1; done
 fi
 
-step "system";   npm run -s test:system
-step "security"; npm run -s test:security
+if [ "$PART" != e2e ]; then
+  step "system";   npm run -s test:system
+  step "security"; npm run -s test:security
+fi
+if [ "$PART" != server ]; then
 args=(); for p in $COMPAT_PROJECTS; do args+=(--project="$p"); done
 step "e2e + compatibility ($COMPAT_PROJECTS)"; npx playwright test "${args[@]}"
-step "rate limits (last: spends this identity's link budget)"; npm run -s test:ratelimit
+fi
+if [ "$PART" != e2e ]; then step "rate limits (last: spends this identity's link budget)"; npm run -s test:ratelimit; fi
 
 printf '\n\033[1;32m✔ local tests passed\033[0m\n'

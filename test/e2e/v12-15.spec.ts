@@ -123,6 +123,7 @@ test("Share offers an invite link for new people and the trip link for the other
   await page.getByTestId("share-trip-link").click();
   await expect.poll(async () => (await shared())[1]).toMatch(/\/g\/[A-Za-z0-9_-]{22}$/);
 
+  await expect(page.getByTestId("share-dialog")).toHaveCount(0);
   // After a reload the token is gone: making another link says it replaces the old one.
   await page.reload();
   await page.getByTestId("share-link").click();

@@ -1,5 +1,6 @@
 // Typed client for the Worker API (see docs/API.md).
 import { noteWho } from "./session";
+import { serverText } from "./server-text";
 
 /** `budget`: optional spending target for the trip, minor units of `currency` (v0.9). Trip dates (v0.11): YYYY-MM-DD. */
 export interface Group {
@@ -117,11 +118,11 @@ async function req<T>(method: string, path: string, body?: unknown, raw?: { body
       redirect: "manual",
     });
   } catch {
-    throw new ApiError(0, "network", "Network error — check your connection");
+    throw new ApiError(0, "network", serverText("network", ""));
   }
   if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400) || res.status === 401) {
     window.dispatchEvent(new Event(SIGNED_OUT));
-    throw new ApiError(401, "signed_out", "Your sign-in has expired — reload the page to sign in again");
+    throw new ApiError(401, "signed_out", serverText("signed_out", ""));
   }
   const who = res.headers.get("X-Share-Who");
   if (who) noteWho(who);
@@ -129,7 +130,8 @@ async function req<T>(method: string, path: string, body?: unknown, raw?: { body
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const err = data?.error;
-    throw new ApiError(res.status, err?.code ?? "http", err?.message ?? `Request failed (${res.status})`, err?.missing, err?.members);
+    const code = err?.code ?? "http";
+    throw new ApiError(res.status, code, serverText(code, err?.message ?? ""), err?.missing, err?.members);
   }
   return data as T;
 }

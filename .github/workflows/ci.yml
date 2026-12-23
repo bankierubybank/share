@@ -1,4 +1,4 @@
-# DRAFT (#18) — inactive until the repo has a GitHub remote. See docs/CI.md.
+# The full gate before a release (CLAUDE.md → Workflow). See docs/CI.md.
 # Every push / PR: the same gate as `npm run test:local` (typecheck → unit → build → integration →
 # wrangler dev → system / security / E2E). No secrets needed: everything runs against a local Worker + local D1.
 name: ci
@@ -16,7 +16,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  local-gate:
+  # The gate's parts side by side, each with its own local Worker and database. Together: all of `npm run test:local`.
+  gate:
+    strategy:
+      fail-fast: false # show every failure in one run
+      matrix:
+        part: [server, chromium, firefox, webkit, mobile-chrome, mobile-safari]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -27,19 +32,35 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Playwright browsers
-        # Firefox runs here (Linux) only: it won't launch on the dev Mac (docs/ISSUES.md #1), so test:local skips it.
-        run: npx playwright install --with-deps chromium firefox webkit
+        if: matrix.part != 'server'
+        run: |
+          case "$PART" in mobile-chrome) b=chromium;; mobile-safari) b=webkit;; *) b=$PART;; esac
+          npx playwright install --with-deps "$b"
+        env:
+          PART: ${{ matrix.part }}
       - name: Local gate
         run: npm run test:local
         env:
-          COMPAT_PROJECTS: chromium firefox webkit mobile-chrome mobile-safari
+          PART: ${{ matrix.part == 'server' && 'server' || 'e2e' }}
+          COMPAT_PROJECTS: ${{ matrix.part }}
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             playwright-report/
             test-results/
             .wrangler-dev.log
           retention-days: 7
+
+  # One check to look for (and to require on `main`): green only when every part is.
+  local-gate:
+    needs: gate
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.gate.result }}
