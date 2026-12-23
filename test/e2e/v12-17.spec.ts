@@ -104,3 +104,28 @@ test("home: Sign out with unsent changes asks first, even when no trip was opene
   await expect(page).toHaveURL(/\/$/);
   expect(await page.evaluate(() => localStorage.getItem("share.outbox:none"))).toBe("[{}]");
 });
+
+test("home: a tap on a trip still opens it when the fresh list arrives mid-tap", async ({ page }) => {
+  const name = `Tap ${uniq()}`;
+  const gid = await createGroup(page, name, ["Ann", "Ben"]);
+  await page.getByTestId("nav-home").click();
+  const row = page.getByTestId("trip-mine").filter({ hasText: name });
+  await expect(row).toBeVisible();
+  await row.click();
+  await addEqualBill(page, "Tea", "100", "Ann"); // changes what home shows for this trip
+
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route("**/api/me/overview", async (r) => { await held; await r.continue(); });
+  await page.getByTestId("nav-home").click();
+  await expect(row).toBeVisible();
+  const box = (await row.boundingBox())!;
+  await page.mouse.move(box.x + 90, box.y + box.height / 2);
+  await page.mouse.down();
+  const answer = page.waitForResponse("**/api/me/overview");
+  release();
+  await (await answer).finished();
+  await page.waitForTimeout(300); // the swap would come now
+  await page.mouse.up();
+  await expect(page).toHaveURL(new RegExp(`/g/${gid}$`));
+});

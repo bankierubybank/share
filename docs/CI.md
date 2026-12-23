@@ -5,7 +5,7 @@ Status (2026-10-30): **`ci` is live** — it runs on every push to `main` and ev
 step (nothing is deployed; it shows as skipped when `ci` was cancelled). Until step 3 below is done, releases
 are deployed from the Mac.
 
-**Since 0.12.17 `ci` on the pull request is the full gate** (split over six parallel jobs: `server` and one per browser; `local-gate` is green only when all are): branch → PR → `ci` green →
+**Since 0.12.17 `ci` on the pull request is the full gate** (split over six parallel jobs: `server` and one per browser; `local-gate` is green only when all are; 8 min on the first run, 20–25 before): branch → PR → `ci` green →
 `npm run deploy` and `npm run test:prod` from the Mac → merge. The Mac runs only quick checks before pushing; other work
 there had made whole runs time out. `npm run ship` still does everything locally if GitHub is down.
 

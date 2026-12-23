@@ -3,6 +3,7 @@ import { formatDay } from "../dates";
 import { clear, h, icon, snackbar } from "../dom";
 import { CURRENCIES, defaultCurrency, formatMoney, rememberCurrency } from "../money";
 import { forgetGroup, pinnedTrips, recentGroups, setTripSort, togglePin, tripSort, type RecentGroup, type TripSort } from "../store";
+import { afterPress } from "../press";
 import { navigate } from "../router";
 import { themeButton } from "../theme";
 import { askSignOut } from "../session";
@@ -387,8 +388,8 @@ export function renderHome(root: HTMLElement) {
     const changed = JSON.stringify([groups, overview]) !== JSON.stringify([lastMine, lastOverview]);
     lastMine = groups;
     lastOverview = overview;
-    // Only while it's still on screen (not after navigating away).
-    if (changed && card.isConnected) {
+    if (changed) afterPress(() => {
+      if (!card.isConnected) return; // navigated away meanwhile
       const next = tripsCard();
       const typing = !!document.activeElement?.closest("[data-testid=trip-search]");
       card.replaceWith(next);
@@ -404,6 +405,6 @@ export function renderHome(root: HTMLElement) {
         grid.prepend(tripsCol);
         hero.classList.add("compact");
       }
-    }
+    });
   });
 }

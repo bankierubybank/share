@@ -13,6 +13,7 @@ The rest of the small items from the 2026-12-20 UI/UX review (7, 8, 10–15). Re
 - An empty trip says "No bills yet" once. Phones no longer list "Keyboard shortcuts" in the ⋮ menu. The name and
   currency boxes on home line up. The language button's accessible name starts with its visible text.
 - Fixed: Sign out on home with unsent changes did nothing if no trip had been opened first (ISSUES #90).
+- Fixed: a tap on a trip could be lost when home's fresh list arrived in the same moment (ISSUES #91).
 - Release process: the full test gate now runs on GitHub, on the pull request, instead of on the Mac (docs/CI.md).
 
 ## 0.12.16 — 2026-12-23
