@@ -8,7 +8,7 @@ Read first: `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/PROGRESS.md`, `docs/ISS
 ## Workflow (default for EVERY change)
 
 1. Change code + add/adjust tests (unit / integration / system / security / E2E as relevant).
-   New migration? `npm run db:verify` first; before applying remotely `npx wrangler d1 export share-db --remote --output .tmp/prod-before-XXXX.sql`.
+   New migration? `npm run db:verify` first (`ci` runs it too); before applying remotely `npx wrangler d1 export share-db --remote --output .tmp/prod-before-XXXX.sql`.
 2. **Test on GitHub**: locally only typecheck, unit tests and the specs the change touches. Then commit to a branch, push
    it and open a PR (see 6): `ci` runs the full gate (`npm run test:local`, split over parallel jobs) and must be fully green on the
    commit being released. GitHub down? Run `npm run test:local` on the Mac instead.
@@ -16,7 +16,7 @@ Read first: `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/PROGRESS.md`, `docs/ISS
 4. **Test prod**: `npm run test:prod` (needs `.env.test`, see `.env.test.example`).
 5. **Update docs**: `docs/CHANGELOG.md` (what changed), `docs/PROGRESS.md` (status), `docs/ISSUES.md`
    (bugs found/fixed, open problems), `docs/ARCHITECTURE.md` / `docs/API.md` if design/contract changed.
-6. **Merge** the PR once prod tests pass (a last docs-only status commit needn't wait for another `ci`).
+6. **Merge** the PR once prod tests pass (a docs-only push on top of a green commit skips the tests).
    Commits: Conventional Commits. **Push** to `origin` = https://github.com/bankierubybank/share (public):
    `GH_TOKEN=$(gh auth token -u bankierubybank) git push` (the active `gh` account is a work account without
    access). Commit email for this repo: `chatchai.wongdet@gmail.com` (never the work address — the repo is public).

@@ -6,6 +6,7 @@ name: ci
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "**.md"] # docs only: nothing to test, nothing to deploy
   pull_request:
 
 permissions:
@@ -16,12 +17,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The gate's parts side by side, each with its own local Worker and database. Together: all of `npm run test:local`.
+  # Docs-only pull requests, and docs-only pushes on top of a green commit, skip the tests (scripts/ci-docs-only.sh).
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    outputs:
+      skip: ${{ steps.docs.outputs.skip }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: docs
+        run: |
+          skip=$(bash scripts/ci-docs-only.sh)
+          echo "skip the tests: $skip"
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.number }}
+          BEFORE: ${{ github.event.action == 'synchronize' && github.event.before || '' }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+
+  # The gate's parts side by side, each with its own local Worker and database. Together: all of `npm run test:local`,
+  # plus `checks`: security advisories and the migration check.
   gate:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.skip != 'true' }}
     strategy:
       fail-fast: false # show every failure in one run
       matrix:
-        part: [server, chromium, firefox, webkit, mobile-chrome, mobile-safari]
+        part: [checks, server, chromium, firefox, webkit, mobile-chrome, mobile-safari]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -32,13 +61,20 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Playwright browsers
-        if: matrix.part != 'server'
+        if: matrix.part != 'server' && matrix.part != 'checks'
         run: |
           case "$PART" in mobile-chrome) b=chromium;; mobile-safari) b=webkit;; *) b=$PART;; esac
           npx playwright install --with-deps "$b"
         env:
           PART: ${{ matrix.part }}
+      - name: Security advisories (high and critical)
+        if: matrix.part == 'checks'
+        run: npm audit --audit-level=high
+      - name: Migrations keep the data
+        if: matrix.part == 'checks'
+        run: npm run db:verify
       - name: Local gate
+        if: matrix.part != 'checks'
         run: npm run test:local
         env:
           PART: ${{ matrix.part == 'server' && 'server' || 'e2e' }}
@@ -54,13 +90,16 @@ jobs:
             .wrangler-dev.log
           retention-days: 7
 
-  # One check to look for (and to require on `main`): green only when every part is.
+  # One check to look for (and to require on `main`): green only when every part is, or when the tests were skipped on purpose.
   local-gate:
-    needs: gate
+    needs: [changes, gate]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "$RESULT" = success
+      - run: |
+          echo "tests: $RESULT, skipped as docs only: ${SKIP:-false}"
+          [ "$RESULT" = success ] || { [ "$RESULT" = skipped ] && [ "$SKIP" = true ]; }
         env:
           RESULT: ${{ needs.gate.result }}
+          SKIP: ${{ needs.changes.outputs.skip }}

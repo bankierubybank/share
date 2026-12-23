@@ -5,7 +5,7 @@ Status (2026-10-30): **`ci` is live** — it runs on every push to `main` and ev
 step (nothing is deployed; it shows as skipped when `ci` was cancelled). Until step 3 below is done, releases
 are deployed from the Mac.
 
-**Since 0.12.17 `ci` on the pull request is the full gate** (split over six parallel jobs: `server` and one per browser; `local-gate` is green only when all are; 8 min on the first run, 20–25 before): branch → PR → `ci` green →
+**Since 0.12.17 `ci` on the pull request is the full gate** (split over parallel jobs: `checks`, `server` and one per browser; `local-gate` is green only when all are; 8 min on the first run, 20–25 before): branch → PR → `ci` green →
 `npm run deploy` and `npm run test:prod` from the Mac → merge. The Mac runs only quick checks before pushing; other work
 there had made whole runs time out. `npm run ship` still does everything locally if GitHub is down.
 
@@ -21,6 +21,14 @@ and npm minor/patch grouped). They run `ci` only — no secrets — and merge on
 
 Same rules as `CLAUDE.md` → Workflow: never deploy unless `ci` is green; prod tests failing → roll back (the Worker only —
 migrations stay, so they must be backwards-compatible). Deploys never run in parallel (`concurrency: deploy-prod`).
+
+`checks` runs what used to be manual (2026-12-23): `npm audit --audit-level=high` (a new high or critical advisory fails
+`ci` even if the change didn't cause it: update the package first) and `npm run db:verify`.
+
+**Docs-only changes** (`docs/**`, `*.md`) skip the tests: a push to `main` with only docs doesn't start `ci` (so nor
+`deploy`); on a pull request the tests are skipped when everything in it is docs, or when the newest push added only docs
+on top of a commit whose `local-gate` was green (`scripts/ci-docs-only.sh`; anything unclear runs the tests).
+`local-gate` still reports, so it can be made a required check.
 
 ## Uptime and alerts (0.12.13)
 

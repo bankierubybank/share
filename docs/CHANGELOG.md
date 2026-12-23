@@ -1,5 +1,11 @@
 # Changelog
 
+## CI — 2026-12-23 (no app change)
+
+- `ci` also checks for high and critical security advisories (`npm audit`) and that migrations keep the data
+  (`db:verify`), in a job of their own. Docs-only changes skip the tests (docs/CI.md).
+- `db:verify` deletes its throwaway database when done; it used to leave one behind on every run.
+
 ## 0.12.17 — 2026-12-23
 
 The rest of the small items from the 2026-12-20 UI/UX review (7, 8, 10–15). Released together with 0.12.16.

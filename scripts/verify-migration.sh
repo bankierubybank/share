@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 DIR=".tmp/migtest-$(date +%s)"
 mkdir -p "$DIR"
+trap 'rm -r "$DIR"' EXIT
 run() { npx wrangler d1 execute share-db --local --persist-to "$DIR" "$@" >/dev/null; }
 q() { npx wrangler d1 execute share-db --local --persist-to "$DIR" --json --command "$1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.stringify(JSON.parse(s)[0].results)))'; }
 
