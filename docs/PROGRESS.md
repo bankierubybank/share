@@ -1,11 +1,11 @@
 # Progress
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-23_
 
-## Status: v0.12.15 (no lost typing, Back closes dialogs, Share invites, trip details dialog) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 28805533)
+## Status: v0.12.17 (joining asks first, Thai error messages, UI polish, tests on GitHub) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 02d4c2f4)
 
-Local 2026-12-21 (0.12.15): unit 241, integration 258, system 36, security 122 (+2 prod-only), E2E 575 (+5 skipped) on 5 browsers, rate limit 1 — green.
-Prod 2026-12-21 (28805533): system 36, security 115 (+9 local-only), E2E 207 (+25 skipped; Chromium + iPhone), rate limit 1 — green.
+GitHub `ci` 2026-12-23 (PR #10, 58c58c4): unit 250, integration 258, system 36, security 122 (+2 prod-only), E2E 635 (+5 skipped) on 5 browsers, rate limit 1 — green in 8 min.
+Prod 2026-12-23 (02d4c2f4): system 36, security 115 (+9 local-only), E2E 229 (+27 skipped; Chromium + iPhone), rate limit 1 — green. The first deploy (935d838d) had one iPhone failure: ISSUES #91.
 
 | Area | State |
 |------|-------|
@@ -228,6 +228,16 @@ reproduced (#68). Leads 6–11 not looked at yet (#68). Report: `~/security-audi
 
 Not picked from that review: compact header on phones (5), ~~day average counts future days (6)~~ (0.12.16), ~~English
 server errors in Thai (7), confirm on joining (8)~~ (0.12.17), ~~empty bill flags only the description (9)~~ (0.12.16), ~~polish (10–15)~~ (0.12.17).
+
+## v0.12.17 status (UX review 2026-12-20, small items; includes 0.12.16)
+
+| # | Item | State |
+|---|------|-------|
+| 6 | Day average counted days still to come | ✅ |
+| 7 | English server errors on the Thai page | ✅ `web/src/server-text.ts` |
+| 8 | Joining as someone without a question | ✅ also on unclaimed trips |
+| 9 | Empty bill marked only the description | ✅ |
+| 10–15 | Polish | ✅ |
 
 ## Next ideas (backlog)
 - Not picked yet: live FX rates, trip kitty (shared cash pot), copy trip, import Splitwise/KittySplit CSV, weekly
