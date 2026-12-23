@@ -4,7 +4,7 @@ import * as db from "./db";
 import { summarize } from "./lib/summary";
 import { ENTITY_ID_RE, GROUP_ID_RE, randomId } from "./lib/ids";
 import {
-  LIMITS, ValidationError, nextOccurrence, parseBill, parseClientRef, parseGroupPatch, parseMember, parseNewGroup, parseRecurrence,
+  LIMITS, ValidationError, nextOccurrence, parseBill, parseClientRef, parseCopy, parseGroupPatch, parseMember, parseNewGroup, parseRecurrence,
 } from "./lib/validate";
 import { actorLabel } from "./lib/identity";
 import { runBackup } from "./backup";
@@ -19,6 +19,7 @@ import { overview, tripVersion } from "./db-overview";
 import { listCategories } from "./db-v11";
 import { pushInBackground, registerV11 } from "./routes-v11";
 import { registerV12, templateView } from "./routes-v12";
+import { copyTrip } from "./db-v12";
 
 /** `identity`: verified caller (src/lib/identity.ts), set by src/index.ts; null = unknown → 401 on trip routes. */
 /** `testToken`: the caller is our test automation (no rate limits / trip cap), see isTestToken. */
@@ -27,7 +28,7 @@ export type AppEnv = { Bindings: Env; Variables: { identity: string | null; test
 export type GroupEnv = { Bindings: Env; Variables: { identity: string | null; group: db.Group; me: string | null } };
 type GCtx = Context<GroupEnv>;
 
-export const VERSION = "0.12.17";
+export const VERSION = "0.12.18";
 export const RECEIPT_MAX = 2 * 1024 * 1024;
 const PURGE_DAYS = 30;
 /** Days a deleted trip stays in the bin (v0.10). */
@@ -167,18 +168,22 @@ api.post("/groups", async (c) => {
   const identity = c.get("identity");
   if (!identity) return noIdentity(c);
   const input = parseNewGroup(await readJson(c));
-  const limit = tripLimit(c.env, c.get("testToken"));
-  let out;
+  const out = await underTripLimit(c, identity, (limit) =>
+    db.createGroup(c.env.DB, input.name, input.currency, input.members.map((name) => ({ name })), input.me, identity, actorLabel(identity), limit));
+  return out instanceof Response ? out : c.json({ ...out, me: out.members[input.me].id }, 201);
+});
+
+/** Creates a trip under the caller's limit: checked inside the insert; over it, the batch fails and nothing is written. */
+async function underTripLimit<T>(c: Context<AppEnv> | GCtx, identity: string, create: (limit: number | null) => Promise<T>) {
+  const limit = tripLimit(c.env, (c as Context<AppEnv>).get("testToken"));
   try {
-    // Still one round trip: the limit is checked inside the insert; over it, the batch fails and nothing is written.
-    out = await db.createGroup(c.env.DB, input.name, input.currency, input.members, input.me, identity, actorLabel(identity), limit);
+    return await create(limit);
   } catch (e) {
     if (limit !== null && (await db.tripsCreatedBy(c.env.DB, identity)) >= limit)
       return apiError(c, 409, "limit", `you can have at most ${limit} trips you created (the bin counts) — delete some first`);
     throw e;
   }
-  return c.json({ ...out, me: out.members[input.me].id }, 201);
-});
+}
 
 // Group-scoped routes: validate id format + existence once; only linked people get in; archived = read-only.
 const g = new Hono<GroupEnv>();
@@ -211,7 +216,8 @@ g.use("*", async (c, next) => {
   // Revoking a read-only or invite link (and saying who you are) must always be possible, even while archived.
   const isRevoke = m === "DELETE" && /\/(view-link|invite)\/?$/.test(c.req.path);
   const isLeave = m === "POST" && /\/groups\/[^/]+\/leave\/?$/.test(c.req.path); // v0.12: leaving an archived trip is fine
-  if (group.archived && !deletedAt && m !== "GET" && m !== "HEAD" && !isRevoke && !isClaim && !isLeave && !(isRoot && (m === "PATCH" || m === "DELETE")))
+  const isCopy = m === "POST" && /\/groups\/[^/]+\/copy\/?$/.test(c.req.path); // 0.12.18: changes nothing here
+  if (group.archived && !deletedAt && m !== "GET" && m !== "HEAD" && !isRevoke && !isClaim && !isLeave && !isCopy && !(isRoot && (m === "PATCH" || m === "DELETE")))
     return apiError(c, 409, "archived", "group is archived; unarchive it to make changes");
   // First visit: from now on this person's sign-in email can only be changed by them (v0.10).
   if (meId && !access.seen) await db.markSeen(c.env.DB, gid, meId);
@@ -299,6 +305,25 @@ g.delete("/", async (c) => {
 g.post("/restore", async (c) => {
   const group = await db.restoreGroup(c.env.DB, gidOf(c), actor(c));
   return group ? c.json({ group }) : apiError(c, 409, "conflict", "this trip is not deleted");
+});
+
+/** Copy (0.12.18): a new trip with the same people and setup, no bills. Others get in only with `keepAccess`. */
+g.post("/copy", async (c) => {
+  const { name, keepAccess } = parseCopy(await readJson(c));
+  const identity = c.get("identity")!;
+  const src = c.get("group");
+  const out = await underTripLimit(c, identity, (limit) =>
+    copyTrip(c.env.DB, src, c.get("me")!, name, keepAccess, (rows, memberIds, categories) => {
+      const ok = new Set(templateView(rows, memberIds, src.currency, categories).filter((x) => x.bill).map((x) => x.id));
+      return rows.filter((r) => ok.has(r.id));
+    }, identity, actor(c), limit));
+  if (out instanceof Response) return out;
+  const me = out.members.find((m) => m.email === identity)!.id;
+  // From here on "this trip" is the copy: the notices below are about it.
+  c.set("group", out.group);
+  c.set("me", me);
+  await Promise.all(out.members.map((m) => notifyAdded(c, m.email)));
+  return c.json({ ...out, me }, 201);
 });
 
 // ---------- members ----------

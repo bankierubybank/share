@@ -115,6 +115,8 @@ test("categories, chart, search and filter (#7, #9)", async ({ page }) => {
   await fill(page, "bill-description", "Bus");
   await page.getByTestId("cat-transport").click();
   await saveBill(page);
+  await expect(page.getByTestId("bill-search")).toHaveCount(0); // short trip: only on "/" (0.12.18)
+  await page.keyboard.press("/");
   await fill(page, "bill-search", "pad");
   await expect(page.getByTestId("bill-item")).toHaveCount(1);
   await fill(page, "bill-search", "");

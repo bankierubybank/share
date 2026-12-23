@@ -161,6 +161,9 @@ export const api = {
   groupPageSince: (gid: string, since: string) =>
     req<Omit<TripPage, "summary"> & { summary?: Summary; stamps?: [string, string][] }>("GET", `${g(gid)}/full?since=${encodeURIComponent(since)}`),
   /** Unlink me from this trip (v0.12); 409 `last_link` / `unsettled` (with `net`). */
+  /** A new trip with the same people and setup, without bills; `keepAccess` = the others can open it too. */
+  copyTrip: (gid: string, name: string, keepAccess: boolean) =>
+    req<{ group: Group; members: Member[]; me: string }>("POST", `${g(gid)}/copy`, { name, keepAccess }),
   leaveTrip: (gid: string) => req<void>("POST", `${g(gid)}/leave`, {}),
   /** "This is me": claim an unclaimed trip or move my link to another person. */
   setMe: (gid: string, memberId: string) => req<{ me: string }>("POST", `${g(gid)}/me`, { memberId }),

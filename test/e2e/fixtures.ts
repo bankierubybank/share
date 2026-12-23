@@ -19,7 +19,7 @@ export const test = base.extend({
     const created: string[] = [];
     context.on("response", async (res) => {
       const req = res.request();
-      if (req.method() === "POST" && res.status() === 201 && new URL(res.url()).pathname === "/api/groups") {
+      if (req.method() === "POST" && res.status() === 201 && /^\/api\/groups(\/[^/]+\/copy)?$/.test(new URL(res.url()).pathname)) {
         const gid = (await res.json().catch(() => null))?.group?.id;
         if (typeof gid === "string") created.push(gid);
       }

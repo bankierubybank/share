@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.18 — 2026-12-23
+
+- **Copy trip** (Settings → Copy trip, also for archived trips): a new trip with the same people (names, PromptPay),
+  currency, categories, subgroups and favourites; no bills, dates, budget, links or history. Only you can open the
+  copy unless you tick "Let the others open it too" (off by default, because it shows up in their trips and notifies
+  them). `POST /api/groups/:gid/copy`; counts towards the trip limit.
+- **Compact trip header on phones**: with a budget and one payment to make, the first bill now starts at 549 px
+  instead of 727 (about 490 without the tips). "You paid … · your share …" is on Summary only; the Bills heading and
+  its total, both already in the tab and the header, are left to screen readers. Laptops keep the full header.
+- **No search box on short trips**: it shows from 10 bills. The / key opens it on any trip that has bills.
+
 ## CI — 2026-12-23 (no app change)
 
 - `ci` also checks for high and critical security advisories (`npm audit`) and that migrations keep the data

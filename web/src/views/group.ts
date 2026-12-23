@@ -73,6 +73,9 @@ const localToday = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+/** Bills from which the list gets a search box. */
+const SEARCH_FROM = 10;
+
 export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" | "view" = "edit") {
   const isView = mode === "view";
   const gen = ++pageGen;
@@ -84,6 +87,8 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
   if (!TABS.includes(tab) || (mode === "view" && tab === "activity")) tab = "bills";
   let viewAs: string | null = local.get(`share.viewAs:${gid}`);
   let query = "";
+  /** "/" on a short trip shows the search box anyway. */
+  let searchOpen = false;
   let catFilter: BillCategory | null = null;
   let onlyMine = false;
   let state: State;
@@ -709,11 +714,12 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
         state.recurring.some((r) => r.active) && h("md-text-button", { onclick: showRecurring }, icon("repeat", "icon"), t("recurring.title")));
 
     const listHost = h("div", { "aria-live": "polite" });
-    const search = h("md-outlined-text-field", {
+    // Short trips fit on a screen or two: no search box there (0.12.18), so the first bill starts higher up.
+    const search = (searchOpen || query || bills.length >= SEARCH_FROM) && h("md-outlined-text-field", {
       class: "search-field", type: "search", label: t("bills.search"), value: query, dataset: { testid: "bill-search" },
       oninput: (e: Event) => { query = (e.target as Field).value; renderList(); },
     });
-    search.prepend(icon("search", "leading-icon"));
+    if (search) search.prepend(icon("search", "leading-icon"));
     const usedCats = [...CATEGORY_ORDER, ...state.categories.map((c) => `c:${c.id}` as const)].filter((c) => bills.some((b) => b.category === c));
     const catChips = h("md-chip-set", { class: "chip-scroll", "aria-label": t("bills.filterCat") },
       viewAs && (() => {
@@ -786,7 +792,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
 
     return h("section", { class: "card flush", "aria-label": t("tab.bills") },
       head,
-      h("div", { class: "bill-tools" }, search, catChips,
+      (search || catChips.childElementCount > 0 || activeRec > 0) && h("div", { class: "bill-tools" }, search, catChips.childElementCount > 0 && catChips,
         activeRec > 0 && h("md-assist-chip", { label: t("recurring.chip", { n: activeRec }), onclick: showRecurring, dataset: { testid: "recurring-chip" } })),
       listHost);
   }
@@ -890,7 +896,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
       bal
         ? h("p", { class: "hero-net md-typescale-headline-medium tabular", dataset: { testid: "my-net" } }, net)
         : h("p", { class: `hero-net md-typescale-headline-medium ${state.bills.length ? "tabular" : ""}` }, state.bills.length ? money(summary.total) : readOnly() ? t("bills.none") : t("hero.nothingYet")),
-      bal && h("p", { class: "md-typescale-body-medium hero-sub tabular" }, t(you ? "hero.youPaid" : "mycard.spent", { paid: money(bal.paid), owed: money(bal.owed) })),
+      bal && h("p", { class: "md-typescale-body-medium hero-sub hero-paid tabular" }, t(you ? "hero.youPaid" : "mycard.spent", { paid: money(bal.paid), owed: money(bal.owed) })),
       actions.length > 0 && h("ul", { class: "hero-actions", "aria-label": t("summary.whoPays") }, actions,
         actions.length > 2 && h("li", { class: "more" },
           h("md-text-button", { dataset: { testid: "hero-more" }, onclick: () => { showTab("summary"); window.scrollTo(0, 0); } },
@@ -1369,7 +1375,13 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
       n: () => void addBill(),
       "/": () => {
         showTab("bills");
-        root.querySelector<HTMLElement>("[data-testid=bill-search]")?.focus();
+        const box = () => root.querySelector<HTMLElement & { updateComplete?: Promise<unknown> }>("[data-testid=bill-search]");
+        if (!box() && state.bills.length) {
+          searchOpen = true;
+          render();
+        }
+        const field = box();
+        void field?.updateComplete?.then(() => field.focus());
       },
       s: () => {
         showTab("summary");

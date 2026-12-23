@@ -227,7 +227,7 @@ reproduced (#68). Leads 6–11 not looked at yet (#68). Report: `~/security-audi
 | 3 | Share sent a link new people can't open | ✅ Share dialog: invite link or trip link |
 | 4 | Settings dropped typed changes | ✅ trip details in their own dialog |
 
-Not picked from that review: compact header on phones (5), ~~day average counts future days (6)~~ (0.12.16), ~~English
+Not picked from that review: ~~compact header on phones (5)~~ (0.12.18), ~~day average counts future days (6)~~ (0.12.16), ~~English
 server errors in Thai (7), confirm on joining (8)~~ (0.12.17), ~~empty bill flags only the description (9)~~ (0.12.16), ~~polish (10–15)~~ (0.12.17).
 
 ## v0.12.17 status (UX review 2026-12-20, small items; includes 0.12.16)
@@ -240,9 +240,17 @@ server errors in Thai (7), confirm on joining (8)~~ (0.12.17), ~~empty bill flag
 | 9 | Empty bill marked only the description | ✅ |
 | 10–15 | Polish | ✅ |
 
+## v0.12.18 status
+
+| Item | State |
+|------|-------|
+| Compact trip header on phones (UX review #5) | ✅ first bill 727 → 549 px |
+| Search only from 10 bills | ✅ / opens it on shorter trips |
+| Copy trip | ✅ access for the others is opt-in |
+
 ## Next ideas (backlog)
-- Not picked yet: live FX rates, trip kitty (shared cash pot), copy trip, import Splitwise/KittySplit CSV, weekly
-  "you owe" push, quick text entry (AI), hide search/filters on short trips, "received" confirmation, bill-dialog
+- Not picked yet: live FX rates, trip kitty (shared cash pot), import Splitwise/KittySplit CSV, weekly
+  "you owe" push, quick text entry (AI), "received" confirmation, bill-dialog
   suggestions, undo for more actions, join-flow tips, staging env, Durable
   Object per trip.
 - Tech debt from the 0.10 review: all done (ISSUES #52, 0.12.11).

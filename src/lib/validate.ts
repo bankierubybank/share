@@ -110,6 +110,13 @@ export function parseNewGroup(body: unknown): NewGroupInput {
   return { name, currency, members, me };
 }
 
+export function parseCopy(body: unknown): { name: string; keepAccess: boolean } {
+  if (!isObj(body)) fail("body must be an object");
+  const name = cleanName(body.name);
+  if (body.keepAccess !== undefined && typeof body.keepAccess !== "boolean") fail("keepAccess must be a boolean");
+  return { name, keepAccess: body.keepAccess === true };
+}
+
 export interface GroupPatch {
   name?: string;
   currency?: string;

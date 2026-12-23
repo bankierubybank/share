@@ -117,6 +117,11 @@ export function settings({ gid, state: st, isView, refresh }: SettingsCtx) {
           h("h2", { class: "md-typescale-title-small" }, t("settings.merge")),
           h("md-outlined-button", { dataset: { testid: "merge-group" }, onclick: () => { d.close("cancel"); void mergeFlow(); } },
             icon("groups", "icon"), t("settings.mergeBtn"))),
+        h("div", { class: "stack-sm" },
+          h("h2", { class: "md-typescale-title-small" }, t("copy.title")),
+          h("p", { class: "md-typescale-body-small muted" }, t("copy.help")),
+          h("div", { class: "row wrap" }, h("md-outlined-button", { dataset: { testid: "copy-trip" }, onclick: () => { d.close("cancel"); void copyFlow(); } },
+            icon("content_copy", "icon"), t("copy.button")))),
         h("div", { class: "danger-zone stack-sm" },
           h("h2", { class: "md-typescale-title-small" }, archived ? t("settings.archivedTitle") : t("settings.finished")),
           h("p", { class: "md-typescale-body-small muted" }, archived ? t("settings.archivedHelp") : t("settings.archiveHelp")),
@@ -139,6 +144,49 @@ export function settings({ gid, state: st, isView, refresh }: SettingsCtx) {
         h("md-text-button", { dataset: { testid: "settings-close" }, onclick: () => d.close("cancel") }, t("common.close"))),
     ) as MdDialog;
     if ((await openDialog(d)) === "ok") refresh();
+  }
+
+  /** A new trip with the same people and setup (0.12.18). The others get in only when asked for: it tells them. */
+  async function copyFlow() {
+    const { group, members, me } = st();
+    const others = members.filter((m) => m.email && m.id !== me).map((m) => m.name);
+    const field = h("md-outlined-text-field", { label: t("home.groupName"), value: t("copy.name", { name: group.name }).slice(0, 60), maxLength: 60, dataset: { testid: "copy-name" } }) as Field;
+    const access = h("md-checkbox", { "aria-label": t("copy.access"), dataset: { testid: "copy-access" } }) as HTMLElement & { checked: boolean };
+    const err = h("div", { class: "form-error", role: "alert" });
+    const btn = h("md-filled-button", { type: "button", dataset: { testid: "copy-create" }, onclick: () => void create() }, t("copy.create")) as HTMLElement & { disabled: boolean };
+    let made = "";
+    async function create() {
+      if (btn.disabled) return;
+      const name = field.value.trim();
+      if (!name) {
+        field.error = true;
+        field.errorText = t("home.nameRequired");
+        return field.focus();
+      }
+      btn.disabled = true;
+      err.textContent = "";
+      try {
+        made = (await api.copyTrip(gid, name, others.length > 0 && access.checked)).group.id;
+        d.close("ok");
+      } catch (e) {
+        err.textContent = e instanceof Error ? e.message : t("home.createFailed");
+        btn.disabled = false;
+      }
+    }
+    field.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); void create(); } });
+    const d = h("md-dialog", { dataset: { testid: "copy-dialog" } },
+      h("div", { slot: "headline" }, t("copy.title")),
+      h("div", { slot: "content", class: "stack" },
+        h("p", { class: "md-typescale-body-medium" }, t("copy.text")),
+        field,
+        others.length > 0 && h("label", { class: "split-row" }, access,
+          h("span", { class: "grow stack-xs" }, h("span", null, t("copy.access")),
+            h("span", { class: "md-typescale-body-small muted" }, t("copy.accessHelp", { names: others.join(", ") })))),
+        err),
+      h("div", { slot: "actions" }, h("md-text-button", { type: "button", onclick: () => d.close("cancel") }, t("common.cancel")), btn)) as MdDialog;
+    if ((await openDialog(d)) !== "ok") return;
+    navigate(`/g/${made}`);
+    snackbar(t("copy.done"));
   }
 
   async function editCategory(c?: CustomCategory) {

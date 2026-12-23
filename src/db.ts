@@ -144,12 +144,13 @@ export async function tripsCreatedBy(db: D1Database, identity: string): Promise<
   return (await db.prepare("SELECT COUNT(*) AS n FROM groups WHERE created_by = ?").bind(identity).first<{ n: number }>())!.n;
 }
 
+/** `people[me]` is the creator (linked to `identity`). `extra` = more rows for the new trip, written in the same batch (copy). */
 export async function createGroup(
-  db: D1Database, name: string, currency: string, memberNames: string[], me: number, identity: string, actor: string | null,
-  limit: number | null = null,
+  db: D1Database, name: string, currency: string, people: { name: string; promptpay?: string | null; email?: string | null }[], me: number,
+  identity: string, actor: string | null, limit: number | null = null, extra: (gid: string, members: Member[]) => D1PreparedStatement[] = () => [],
 ) {
   const gid = groupId();
-  const members: Member[] = memberNames.map((n, i) => ({ id: entityId(), name: n, promptpay: null, email: i === me ? identity : null }));
+  const members: Member[] = people.map((p, i) => ({ id: entityId(), name: p.name, promptpay: p.promptpay ?? null, email: i === me ? identity : p.email ?? null }));
   const r = await db.batch([
     // 0.12.9 (ISSUES #72): with a limit, the insert only happens while the creator is under it (checked in the same
     // statement, so two creates at once can't both pass); the members' inserts then fail on the missing trip.
@@ -158,9 +159,11 @@ export async function createGroup(
       : db.prepare("INSERT INTO groups (id, name, currency, created_by) SELECT ?1, ?2, ?3, ?4 WHERE (SELECT COUNT(*) FROM groups WHERE created_by = ?4) < ?5")
           .bind(gid, name, currency, identity, limit),
     ...members.map((m, i) =>
-      db.prepare(`INSERT INTO members (id, group_id, name, position, email, seen_at) VALUES (?, ?, ?, ?, ?, ${m.email ? NOW : "NULL"})`).bind(m.id, gid, m.name, i, m.email),
+      db.prepare(`INSERT INTO members (id, group_id, name, position, promptpay, email, seen_at) VALUES (?, ?, ?, ?, ?, ?, ${i === me ? NOW : "NULL"})`)
+        .bind(m.id, gid, m.name, i, m.promptpay, m.email),
     ),
-    logActivity(db, gid, actor, "group.create", gid, { name, members: memberNames.length }),
+    ...extra(gid, members),
+    logActivity(db, gid, actor, "group.create", gid, { name, members: members.length }),
     db.prepare(`SELECT ${GROUP_COLS} FROM groups WHERE id = ?`).bind(gid),
   ]);
   return { group: toGroup((r[r.length - 1].results as GroupRow[])[0]), members };

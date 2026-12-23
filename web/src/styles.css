@@ -588,3 +588,20 @@ kbd { display: inline-block; min-width: 1.6em; padding: 2px 6px; border-radius: 
 .hero-actions li.more { background: none; min-height: 0; padding: 0 0 0 4px; }
 .trip-controls md-outlined-text-field { min-width: 0; flex: 1 1 160px; }
 .trip-controls md-outlined-select { min-width: 0; flex: 1 1 200px; }
+
+/* ---------- v0.12.18: compact trip header on phones (the first bill used to start below the screen) ---------- */
+@media (max-width: 959px) {
+  .tips { margin-bottom: 8px; }
+  .trip-hero { gap: 4px; margin-bottom: 8px; padding: 10px 12px 12px 16px; border-radius: 20px; }
+  .trip-hero .hero-net { font-size: 1.5rem; line-height: 1.875rem; }
+  .hero-actions { margin: 4px 0 2px; gap: 4px; }
+  .hero-actions li:not(.more) { min-height: 44px; padding: 2px 4px 2px 12px; }
+  /* What I paid / my share: on Summary (and laptops). */
+  .group-layout[data-tab="bills"] .hero-paid { display: none; }
+  /* "Bills" is the tab and the total is in the header: only screen readers need this heading here. */
+  .panel-bills .card-head {
+    position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .panel-bills .card.flush { position: relative; }
+  .bill-tools { padding: 10px 16px 4px; }
+}
