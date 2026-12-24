@@ -28,7 +28,13 @@ migrations stay, so they must be backwards-compatible). Deploys never run in par
 **Docs-only changes** (`docs/**`, `*.md`) skip the tests: a push to `main` with only docs doesn't start `ci` (so nor
 `deploy`); on a pull request the tests are skipped when everything in it is docs, or when the newest push added only docs
 on top of a commit whose `local-gate` was green (`scripts/ci-docs-only.sh`; anything unclear runs the tests).
-`local-gate` still reports, so it can be made a required check.
+`local-gate` still reports, because `main` requires it.
+
+**`main` is protected (2026-12-24):** a commit gets onto `main` only if its own `local-gate` is green, for admins too; no
+force pushes, no deleting the branch. So everything goes through a pull request, docs-only changes as well (the tests
+are skipped, it takes about a minute). Merge as before: `git merge --ff-only <branch>` on `main`, then push, once the
+pull request's last commit is green. GitHub Actions down and a fix can't wait: Settings → Branches → `main` → untick
+*Do not allow bypassing the above settings*, push, tick it again.
 
 ## Uptime and alerts (0.12.13)
 
@@ -74,4 +80,4 @@ without repo activity (it emails first). The logs are public: the script prints 
      D1:Edit, Workers R2 Storage:Edit; limited to account `d20bca6d…`.
    - `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` — the `share-tests` service token (rotate it first: ISSUES #9).
 4. Settings → Environments → `production` → optionally *Required reviewers* (you) to approve each deploy.
-5. Settings → Branches → protect `main`: require the `ci / local-gate` check.
+5. ✅ Done 2026-12-24: `main` is protected, `local-gate` required (see Docs-only changes above).

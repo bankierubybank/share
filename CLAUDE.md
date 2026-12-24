@@ -17,6 +17,8 @@ Read first: `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/PROGRESS.md`, `docs/ISS
 5. **Update docs**: `docs/CHANGELOG.md` (what changed), `docs/PROGRESS.md` (status), `docs/ISSUES.md`
    (bugs found/fixed, open problems), `docs/ARCHITECTURE.md` / `docs/API.md` if design/contract changed.
 6. **Merge** the PR once prod tests pass (a docs-only push on top of a green commit skips the tests).
+   `main` is protected: it takes only commits whose own `local-gate` is green, so docs-only changes need a PR too, and
+   after a docs push wait for that commit's (short) `ci` before merging (docs/CI.md).
    Commits: Conventional Commits. **Push** to `origin` = https://github.com/bankierubybank/share (public):
    `GH_TOKEN=$(gh auth token -u bankierubybank) git push` (the active `gh` account is a work account without
    access). Commit email for this repo: `chatchai.wongdet@gmail.com` (never the work address — the repo is public).
