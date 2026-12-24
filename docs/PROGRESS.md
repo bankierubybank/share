@@ -2,10 +2,10 @@
 
 _Last updated: 2026-12-24_
 
-## Status: v0.12.19 ("Received" on payments, last leftovers of the UI review) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 7cd492ed)
+## Status: v0.12.20 (several people changing the same thing in the same moment) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version c1b5cf27)
 
-GitHub `ci` 2026-12-24 (PR #13, 58dd046): unit 250, integration 267, system 36, security 122 (+2 prod-only), E2E 670 (+5 skipped) on 5 browsers, rate limit 1 — green.
-Prod 2026-12-24 (7cd492ed, migration 0013): system 36, security 115 (+9 local-only), E2E 241 (+29 skipped; Chromium + iPhone), rate limit 1 — green.
+GitHub `ci` 2026-12-24 (PR #15, 243fac3): unit 250, integration 272, system 37, security 122 (+2 prod-only), E2E 685 (+5 skipped) on 5 browsers, rate limit 1 — green.
+Prod 2026-12-24 (c1b5cf27): system 36 (+1 local-only), security 115 (+9 local-only), E2E 242 (+33 skipped; Chromium + iPhone), rate limit 1. One E2E test failed because of the test itself (ISSUES #96); fixed, then 10 of 10 on prod.
 CI 2026-12-23 (PR #11, no app change): advisory and migration checks added, docs-only changes skip the tests — all green.
 
 | Area | State |

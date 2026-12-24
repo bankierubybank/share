@@ -76,9 +76,13 @@ test("home: sort is an icon on the same line as search", async ({ page }) => {
   for (const n of ["B", "D", "A", "C", "E"]) await createGroup(page, `${n} ${tag}`, ["Ann"]);
   await page.goto("/");
   await expect(page.getByTestId("trip-sort")).toHaveAttribute("title", /^Sort: /);
-  const [search, sort] = [(await page.getByTestId("trip-search").boundingBox())!, (await page.getByTestId("trip-sort").boundingBox())!];
-  expect(sort.y).toBeGreaterThanOrEqual(search.y);
-  expect(sort.y + sort.height).toBeLessThanOrEqual(search.y + search.height + 1);
+  // Home swaps in the server's list when it arrives: measured in that moment, a box is null. Then measure again.
+  await expect(async () => {
+    const [search, sort] = [await page.getByTestId("trip-search").boundingBox(), await page.getByTestId("trip-sort").boundingBox()];
+    expect(search && sort).not.toBeNull();
+    expect(sort!.y).toBeGreaterThanOrEqual(search!.y);
+    expect(sort!.y + sort!.height).toBeLessThanOrEqual(search!.y + search!.height + 1);
+  }).toPass({ timeout: 10_000 });
   await page.getByTestId("trip-sort").click();
   await expect(page.getByTestId("trip-sort-recent")).toBeVisible();
   await page.getByTestId("trip-sort-name").click();
