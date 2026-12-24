@@ -185,7 +185,7 @@ export const api = {
   deleteMember: (gid: string, mid: string) => req<void>("DELETE", `${g(gid)}/members/${encodeURIComponent(mid)}`),
   /** `clientRef`: retry-safe key (offline queue) — sending the same one again returns the first bill. */
   createBill: (gid: string, bill: BillInput & { clientRef?: string }) => req<{ bill: Bill; replayed?: true }>("POST", `${g(gid)}/bills`, bill),
-  /** `ifUpdatedAt` (offline queue, v0.11): only if nobody changed it since → else 409 `stale`. */
+  /** `ifUpdatedAt`: only if nobody changed it since → else 409 `stale`. */
   updateBill: (gid: string, bid: string, bill: BillInput & { ifUpdatedAt?: string }) => req<{ bill: Bill }>("PUT", b(gid, bid), bill),
   deleteBill: (gid: string, bid: string) => req<void>("DELETE", b(gid, bid)),
   // Empty JSON body on purpose: every POST must be application/json (CSRF guard in src/index.ts).

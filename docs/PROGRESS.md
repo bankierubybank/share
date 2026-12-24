@@ -255,6 +255,13 @@ server errors in Thai (7), confirm on joining (8)~~ (0.12.17), ~~empty bill flag
 | "Received" confirmation on payments | ✅ migration 0013; only the person who was paid |
 | Review leftovers 12, 16, 17, 21 (sort icon, bell caption, colours, notifications text) | ✅ that review is done |
 
+## v0.12.20 status
+
+| Item | State |
+|------|-------|
+| Multi-user simulation (up to 50 people, 500 bills) | ✅ `test/system/multi-user.test.ts`; bigger by hand: `MU_USERS=50 MU_BILLS=10` |
+| Four same-moment problems it found (ISSUES #92–#95) | ✅ |
+
 ## Next ideas (backlog)
 - Not picked yet: live FX rates, trip kitty (shared cash pot), import Splitwise/KittySplit CSV, weekly
   "you owe" push, quick text entry (AI), bill-dialog

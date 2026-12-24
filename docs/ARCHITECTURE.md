@@ -212,7 +212,9 @@ batches far more (ISSUES #28). Rules:
 - **Trip categories**: table `categories`; bills store `c:<id>`; `parseBill` accepts it only for the trip's own ids
   (`billWriteContext` loads them). Recurring series whose category was deleted continue as `other`.
 - **Offline edits/deletes**: the outbox (`web/src/offline.ts`) holds `op: create | update | delete`; updates carry
-  `ifUpdatedAt` (server: 409 `stale` if the bill changed).
+  `ifUpdatedAt` (server: 409 `stale` if the bill changed). Since 0.12.20 online edits send it too, and `updateBill` checks it
+  again inside the write batch (its first statement fails `link_guard`'s CHECK, which rolls the batch back), so two
+  saves in the same moment can't both pass.
 
 ## Security model
 

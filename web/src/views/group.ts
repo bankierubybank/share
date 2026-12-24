@@ -408,12 +408,21 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
     overlayPending();
     if (stillHere()) render();
     op.done.then(
-      () => {
+      (saved) => {
         pending.delete(op.id);
+        // Until the refresh lands the row still holds our own copy: give it the server's id and updatedAt, or editing
+        // it again right away would look like someone else had changed it (0.12.20).
+        if (saved && op.bill) Object.assign(op.bill, saved, { hasReceipt: op.bill.hasReceipt });
         void refresh();
       },
       (e) => {
         pending.delete(op.id);
+        // Someone else changed or deleted it while it was being edited (0.12.20): theirs stays, and is shown first.
+        if (op.bill && op.base && e instanceof ApiError && (e.code === "stale" || e.status === 404)) {
+          overlayPending();
+          if (stillHere()) render();
+          return void lostEdit(op.id, op.bill.description, e.code === "stale");
+        }
         // No connection (#8): keep the change on this device and send it when we're back online — new bills,
         // and (v0.11) edits and deletes. A second offline change to the same bill replaces the first (same base).
         const queuedAt = new Date().toISOString();
@@ -431,6 +440,13 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
         snackbar(t("bill.saveFailedToast", { msg }), op.bill ? { label: t("bill.editAgain"), run: () => void reopen(op) } : undefined);
       },
     );
+  }
+
+  async function lostEdit(id: string, desc: string, changed: boolean) {
+    await refresh();
+    if (!stillHere()) return;
+    if (changed) snackbar(t("bill.lostEdit", { desc }), { label: t("bill.editAgain"), run: () => void editBillById(id) });
+    else snackbar(t("bill.lostToDelete", { desc }));
   }
 
   /** Sends bills queued offline, oldest first. Stops at the first network failure (still offline). */
@@ -461,7 +477,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
           // Refused (e.g. a person was removed meanwhile): drop it, offer to enter it again.
           dequeue(gid, q.ref);
           const msg = e instanceof Error ? e.message : t("common.saveFailed");
-          snackbar(t("offline.refused", { desc: q.shown.description, msg }), { label: t("bill.editAgain"), run: () => void reopen({ id: q.shown.id, bill: q.shown, done: Promise.resolve(null) }) });
+          snackbar(t("offline.refused", { desc: q.shown.description, msg }), { label: t("bill.editAgain"), run: () => void reopen({ id: q.shown.id, bill: q.shown, done: Promise.resolve(null), base: q.base }) });
         }
       }
     } finally {
@@ -478,7 +494,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
 
   async function reopen(op: PendingSave) {
     if (!op.bill || readOnly()) return;
-    const again = op.id.startsWith("tmp-") ? { draft: op.bill } : { bill: op.bill };
+    const again = op.id.startsWith("tmp-") ? { draft: op.bill } : { bill: { ...op.bill, updatedAt: op.base ?? op.bill.updatedAt } };
     if (await openBillDialog({ ...billOpts(), ...again })) refresh();
   }
 

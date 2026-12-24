@@ -32,6 +32,7 @@ const KNOWN: [RegExp, TKey, string[]?][] = [
   // bills and what hangs on them
   [/^(bill not found|no deleted bill)/, "srv.billGone"],
   [/^someone changed this bill/, "srv.billStale"],
+  [/^someone in this bill was just removed/, "srv.personLeft"],
   [/^comment not found/, "srv.commentGone"],
   [/^comment is empty/, "srv.commentEmpty"],
   [/^comment must be at most (\d+)/, "srv.tooLong", ["max"]],

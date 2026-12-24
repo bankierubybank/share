@@ -82,7 +82,7 @@ export interface PendingSave {
   done: Promise<Bill | null>;
   /** What was sent (new bill: `id` = "tmp-" + clientRef) — queued offline if the network was down (#8). */
   input?: BillInput;
-  /** Edit: the bill's updatedAt it started from (an offline edit only applies if nobody changed it since). */
+  /** Edit: the bill's updatedAt it started from (an edit only applies if nobody changed it since). */
   base?: string;
   /** Delete: the bill being deleted (to queue it offline, and for Undo). */
   original?: Bill;
@@ -706,7 +706,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
         const r = await api.createRecurring(gid, repeat, start, template);
         snackbar(r.created ? t("bill.repeatAdded", { n: r.created }) : t("bill.repeatScheduled"));
       } else {
-        saved = bill ? (await api.updateBill(gid, bill.id, body)).bill : (await api.createBill(gid, body)).bill;
+        saved = bill ? (await api.updateBill(gid, bill.id, { ...body, ifUpdatedAt: bill.updatedAt })).bill : (await api.createBill(gid, body)).bill;
         if (pendingReceipt) await api.uploadReceipt(gid, saved.id, pendingReceipt);
         else if (removeReceipt && bill?.hasReceipt) await api.deleteReceipt(gid, bill.id);
         snackbar(bill ? t("bill.updated") : kind === "payment" ? t("bill.paymentRecorded") : t("bill.added"));
@@ -744,7 +744,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
     // New bills carry their temporary id as a retry key, so a resend (offline queue, #8) can't add a copy.
     const clientRef = bill ? undefined : shown.id.slice(4);
     const done = (async () => {
-      const saved = bill ? (await api.updateBill(gid, bill.id, body)).bill : (await api.createBill(gid, { ...body, clientRef })).bill;
+      const saved = bill ? (await api.updateBill(gid, bill.id, { ...body, ifUpdatedAt: bill.updatedAt })).bill : (await api.createBill(gid, { ...body, clientRef })).bill;
       try {
         if (receipt) await api.uploadReceipt(gid, saved.id, receipt);
         else if (dropReceipt) await api.deleteReceipt(gid, saved.id);

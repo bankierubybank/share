@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.12.20 — 2026-12-24
+
+Found by simulating many people in one trip (ISSUES #92–#95). Adding bills together was fine: 50 people, 500 bills, nothing
+lost or miscounted.
+
+- **Two people editing the same bill**: the second save used to replace the first without a word. Now the second person
+  is told, sees the other's change, and can edit again. The same if the bill was deleted meanwhile.
+- **Edits synced in the same moment** can't both be accepted any more, and an edit can't land on a bill that was deleted
+  a moment before: the server repeats its checks inside the write.
+- **Removing a person while a bill for them is being saved** gives a clear message instead of "internal error".
+- New tests: many people in one trip (system), same-moment clashes with a prod-like slow database (integration),
+  four screens side by side (E2E).
+
 ## 0.12.19 — 2026-12-24
 
 - **"Received" on payments**: the person who was paid confirms the money arrived, with one tap in the trip header (for

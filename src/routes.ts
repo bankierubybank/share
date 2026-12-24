@@ -28,7 +28,7 @@ export type AppEnv = { Bindings: Env; Variables: { identity: string | null; test
 export type GroupEnv = { Bindings: Env; Variables: { identity: string | null; group: db.Group; me: string | null } };
 type GCtx = Context<GroupEnv>;
 
-export const VERSION = "0.12.19";
+export const VERSION = "0.12.20";
 export const RECEIPT_MAX = 2 * 1024 * 1024;
 const PURGE_DAYS = 30;
 /** Days a deleted trip stays in the bin (v0.10). */
@@ -403,6 +403,8 @@ g.post("/leave", async (c) => {
   return c.body(null, 204);
 });
 
+const memberUsed = (c: GCtx) => apiError(c, 409, "conflict", "member is used by bills or recurring bills; change those first");
+
 g.delete("/members/:mid", async (c) => {
   const mid = c.req.param("mid");
   const gid = gidOf(c);
@@ -412,13 +414,14 @@ g.delete("/members/:mid", async (c) => {
   if (mid !== c.get("me") && (await db.emailLocked(c.env.DB, gid, mid))?.locked)
     return apiError(c, 403, "member_locked", "this person has joined the trip; only they can remove themselves (Leave)");
   if (await db.memberInUse(c.env.DB, gid, mid))
-    return apiError(c, 409, "conflict", "member is used by bills or recurring bills; change those first");
+    return memberUsed(c);
   if (await wouldUnlinkLast(c, mid)) return lastLink(c);
   let r;
   try {
     r = await db.deleteMember(c.env.DB, gid, mid, actor(c));
   } catch (e) {
     if (db.isLastLink(e)) return lastLink(c);
+    if (db.isGoneRef(e)) return memberUsed(c); // a bill for them was saved since the check above
     throw e;
   }
   if (!r.ok) return apiError(c, 404, "not_found", "member not found");
@@ -437,6 +440,10 @@ async function memberIdSet(c: GCtx) {
 const paidToMe = (c: GCtx, input: { kind: string; shares: { memberId: string }[] }) => input.kind === "payment" && input.shares[0]?.memberId === c.get("me");
 
 // Bill writes: middleware + one context read + one write batch (which also reads the bill back) = 3 round trips.
+/** Someone in the bill was removed between its validation and the write. */
+const personGone = (c: GCtx) => apiError(c, 409, "conflict", "someone in this bill was just removed from the trip");
+const staleBill = (c: GCtx) => apiError(c, 409, "stale", "someone changed this bill meanwhile");
+
 g.post("/bills", async (c) => {
   const gid = gidOf(c);
   const ctx = await db.billWriteContext(c.env.DB, gid);
@@ -454,6 +461,7 @@ g.post("/bills", async (c) => {
   } catch (e) {
     const raced = clientRef && isUnique(e) ? await db.billByClientRef(c.env.DB, gid, clientRef) : null;
     if (raced) return c.json({ bill: raced, replayed: true });
+    if (db.isGoneRef(e)) return personGone(c);
     throw e;
   }
 });
@@ -466,11 +474,18 @@ g.put("/bills/:bid", async (c) => {
   if (!ctx.exists) return apiError(c, 404, "not_found", "bill not found");
   const body = await readJson(c);
   const input = parseBill(body, ctx.memberIds, c.get("group").currency, ctx.categoryIds);
-  // Offline queue (v0.11): an edit made offline only applies if nobody changed the bill since.
+  // An edit only applies if nobody changed the bill since it was opened (offline queue v0.11; every edit since 0.12.20).
   const ifUpdatedAt = typeof body === "object" && body !== null ? (body as { ifUpdatedAt?: unknown }).ifUpdatedAt : undefined;
-  if (typeof ifUpdatedAt === "string" && ifUpdatedAt !== ctx.updatedAt)
-    return apiError(c, 409, "stale", "someone changed this bill meanwhile");
-  return c.json({ bill: await db.updateBill(c.env.DB, gid, bid, input, actor(c), paidToMe(c, input)) });
+  const base = typeof ifUpdatedAt === "string" ? ifUpdatedAt : null;
+  if (base !== null && base !== ctx.updatedAt) return staleBill(c);
+  try {
+    const bill = await db.updateBill(c.env.DB, gid, bid, input, actor(c), paidToMe(c, input), base);
+    if (bill === "stale") return staleBill(c);
+    return bill ? c.json({ bill }) : apiError(c, 404, "not_found", "bill not found");
+  } catch (e) {
+    if (db.isGoneRef(e)) return personGone(c);
+    throw e;
+  }
 });
 
 g.delete("/bills/:bid", async (c) => {

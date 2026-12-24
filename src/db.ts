@@ -370,6 +370,8 @@ export async function addMember(
 export const keepsALink = (db: D1Database, gid: string) =>
   db.prepare("INSERT INTO link_guard (never) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM members WHERE group_id = ? AND email IS NOT NULL)").bind(gid);
 export const isLastLink = (e: unknown) => e instanceof Error && /last_link/.test(e.message);
+/** A write named a row that was deleted a moment before (0.12.20): e.g. a bill for a person being removed. */
+export const isGoneRef = (e: unknown) => e instanceof Error && /FOREIGN KEY constraint failed/i.test(e.message);
 
 export async function updateMember(
   db: D1Database, gid: string, mid: string, patch: { name?: string; promptpay?: string | null; email?: string | null }, actor: string | null,
@@ -655,10 +657,21 @@ export async function createOccurrences(
 /**
  * A payment's confirmation survives an edit only while amount, payer and receiver stay the same; else it is dropped,
  * unless `byReceiver` (the person who gets the money made the edit).
+ * `base` = the updatedAt the edit started from: "stale" if the bill changed since. null = the bill is gone.
  */
-export async function updateBill(db: D1Database, gid: string, bid: string, input: BillInput, actor: string | null, byReceiver = false): Promise<Bill | null> {
-  // Existence + group scope checked by caller; batch is atomic and reads the result back in the same round trip.
-  const r = await db.batch([
+export async function updateBill(
+  db: D1Database, gid: string, bid: string, input: BillInput, actor: string | null, byReceiver = false, base: string | null = null,
+): Promise<Bill | "stale" | null> {
+  // The batch is atomic and reads the result back in the same round trip. Its first statement repeats the caller's
+  // checks inside the write (0.12.20): someone may have saved or deleted the bill since. It fails link_guard's CHECK,
+  // as in keepsALink, which rolls the whole batch back.
+  const batch = db.batch([
+    db
+      .prepare(
+        `INSERT INTO link_guard (never) SELECT 1 WHERE NOT EXISTS
+           (SELECT 1 FROM bills WHERE id = ?1 AND group_id = ?2 AND deleted_at IS NULL AND (?3 IS NULL OR updated_at = ?3))`,
+      )
+      .bind(bid, gid, base),
     db
       .prepare(
         `UPDATE bills SET received_at = CASE
@@ -678,7 +691,12 @@ export async function updateBill(db: D1Database, gid: string, bid: string, input
     logActivity(db, gid, actor, "bill.update", bid, billDetail(input)),
     ...billStatements(db, gid, bid),
   ]);
-  return billsFrom(r.slice(-3))[0] ?? null;
+  try {
+    return billsFrom((await batch).slice(-3))[0] ?? null;
+  } catch (e) {
+    if (!isLastLink(e)) throw e;
+    return (await getBill(db, gid, bid)) ? "stale" : null;
+  }
 }
 
 /** Activity row for bill `bid`, built from the row itself (no read first). Logged only if the previous statement changed it. */
