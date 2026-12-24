@@ -1,11 +1,11 @@
 # Progress
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-24_
 
-## Status: v0.12.17 (joining asks first, Thai error messages, UI polish, tests on GitHub) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 02d4c2f4)
+## Status: v0.12.18 (copy trip, compact phone header, search only on longer trips) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 477bda46)
 
-GitHub `ci` 2026-12-23 (PR #10, 58c58c4): unit 250, integration 258, system 36, security 122 (+2 prod-only), E2E 635 (+5 skipped) on 5 browsers, rate limit 1 — green in 8 min.
-Prod 2026-12-23 (02d4c2f4): system 36, security 115 (+9 local-only), E2E 229 (+27 skipped; Chromium + iPhone), rate limit 1 — green. The first deploy (935d838d) had one iPhone failure: ISSUES #91.
+GitHub `ci` 2026-12-23 (PR #12, 7801c8f): unit 250, integration 262, system 36, security 122 (+2 prod-only), E2E 650 (+5 skipped) on 5 browsers, rate limit 1 — green.
+Prod 2026-12-24 (477bda46): system 36, security 115 (+9 local-only), E2E 235 (+27 skipped; Chromium + iPhone), rate limit 1 — green.
 CI 2026-12-23 (PR #11, no app change): advisory and migration checks added, docs-only changes skip the tests — all green.
 
 | Area | State |
