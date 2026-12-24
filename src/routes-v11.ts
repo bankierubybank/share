@@ -57,6 +57,7 @@ function sniffImage(b: Uint8Array): string | null {
 export type PushEvent =
   | { kind: "expense" | "payment"; who: string; description: string; amount: number; currency: string; to?: string; toIdentity?: string | null }
   | { kind: "comment"; who: string; description: string; text: string } // v0.12
+  | { kind: "received"; who: string; amount: number; currency: string } // 0.12.19: to the payer only
   | { kind: "added"; who: string }; // v0.12: someone put your sign-in email on a person in this trip
 
 function formatAmount(th: boolean, amount: number, currency: string) {
@@ -75,6 +76,9 @@ export function message(lang: string, trip: string, e: PushEvent, recipient?: st
   if (e.kind === "comment") {
     const text = [...e.text].length > 80 ? `${[...e.text].slice(0, 79).join("")}…` : e.text;
     body = th ? `${e.who} ใน “${e.description}”: ${text}` : `${e.who} on “${e.description}”: ${text}`;
+  } else if (e.kind === "received") {
+    const amount = formatAmount(th, e.amount, e.currency);
+    body = th ? `${e.who} ได้รับเงิน ${amount} จากคุณแล้ว` : `${e.who} received your ${amount}`;
   } else if (e.kind === "added") {
     body = th ? `${e.who} เพิ่มคุณเข้าทริปนี้` : `${e.who} added you to this trip`;
   } else {

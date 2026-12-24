@@ -32,6 +32,8 @@ export function describeActivity(a: Activity, money: (minor: number) => string):
     case "invite.create": return t("act.inviteCreate");
     case "invite.revoke": return t("act.inviteRevoke");
     case "bill.create": return t(d.kind === "payment" ? "act.paymentCreate" : "act.billCreate", dd);
+    case "payment.received": return t("act.received", { amount: amt.trim() });
+    case "payment.unreceived": return t("act.unreceived", { amount: amt.trim() });
     case "bill.update": return t("act.billUpdate", dd);
     case "bill.delete": return t("act.billDelete", dd);
     case "bill.restore": return t("act.billRestore", dd);

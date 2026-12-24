@@ -2,6 +2,7 @@
 // the server links their Access identity to that person, then we open the trip.
 import "@material/web/progress/circular-progress.js";
 import { api, ApiError, type JoinInfo } from "../api";
+import { avatar } from "../avatar";
 import { confirmDialog } from "../dialogs";
 import { clear, h, icon, snackbar } from "../dom";
 import { navigate } from "../router";
@@ -69,7 +70,7 @@ export async function renderJoin(root: HTMLElement, token: string) {
     h("main", { class: "page stack", id: "main", dataset: { testid: "join-view" } },
       h("h1", { class: "md-typescale-headline-small", dataset: { testid: "join-title" } }, t("join.title", { name })),
       h("p", { class: "md-typescale-body-medium muted" }, t("join.pick")),
-      h("md-list", { "aria-label": t("join.pick") }, info.members.map((m) =>
+      h("md-list", { "aria-label": t("join.pick") }, info.members.map((m, i) =>
         h("md-list-item", {
           type: "button", disabled: m.taken, dataset: { testid: `join-member-${m.name}` },
           onclick: async () => {
@@ -83,7 +84,7 @@ export async function renderJoin(root: HTMLElement, token: string) {
             }
           },
         },
-        h("div", { slot: "start", class: "avatar initial", "aria-hidden": "true" }, [...m.name][0]?.toUpperCase() ?? "?"),
+        avatar(m.name, i, "start"),
         h("div", { slot: "headline" }, m.name),
         m.taken && h("div", { slot: "supporting-text" }, t("join.taken"))))),
       h("h2", { class: "md-typescale-title-small" }, t("join.notListed")),

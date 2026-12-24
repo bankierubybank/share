@@ -41,6 +41,8 @@ const KNOWN: [RegExp, TKey, string[]?][] = [
   [/^favourite not found/, "srv.favouriteGone"],
   [/^this trip already has a favourite/, "srv.favouriteTaken"],
   [/^no active recurring bill/, "srv.recurringGone"],
+  [/^only the person who was paid can confirm/, "srv.notReceiver"],
+  [/^only a payment can be confirmed/, "srv.notPayment"],
   [/^no receipt/, "srv.receiptGone"],
   [/^(receipt|image) must be at most 2 MB/, "srv.imageTooBig"],
   [/^(receipt must be a JPEG|send a JPEG|Content-Type must be image)/, "srv.imageType"],

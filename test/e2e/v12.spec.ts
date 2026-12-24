@@ -173,7 +173,8 @@ test("home: search, sort by name, pin to the top (remembered)", async ({ page })
   await expect(page.getByTestId("trip-search-none")).toBeVisible();
   await fill(page, "trip-search", tag);
   await page.getByTestId("trip-sort").click();
-  await page.getByTestId("trip-sort").locator("md-select-option", { hasText: "Name" }).click();
+  await page.getByTestId("trip-sort-name").click();
+  await expect(page.getByTestId("trip-sort")).toHaveAttribute("title", "Sort: Name");
   await expect(rows.first()).toContainText("Alpha");
   await rows.filter({ hasText: "Echo" }).getByTestId("trip-pin").click();
   await expect(rows.first()).toContainText("Echo");

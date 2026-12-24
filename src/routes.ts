@@ -28,7 +28,7 @@ export type AppEnv = { Bindings: Env; Variables: { identity: string | null; test
 export type GroupEnv = { Bindings: Env; Variables: { identity: string | null; group: db.Group; me: string | null } };
 type GCtx = Context<GroupEnv>;
 
-export const VERSION = "0.12.18";
+export const VERSION = "0.12.19";
 export const RECEIPT_MAX = 2 * 1024 * 1024;
 const PURGE_DAYS = 30;
 /** Days a deleted trip stays in the bin (v0.10). */
@@ -433,6 +433,9 @@ async function memberIdSet(c: GCtx) {
   return new Set((await db.listMembers(c.env.DB, gidOf(c))).map((m) => m.id));
 }
 
+/** I'm the one who gets this payment. */
+const paidToMe = (c: GCtx, input: { kind: string; shares: { memberId: string }[] }) => input.kind === "payment" && input.shares[0]?.memberId === c.get("me");
+
 // Bill writes: middleware + one context read + one write batch (which also reads the bill back) = 3 round trips.
 g.post("/bills", async (c) => {
   const gid = gidOf(c);
@@ -445,7 +448,7 @@ g.post("/bills", async (c) => {
   if (earlier) return c.json({ bill: earlier, replayed: true });
   if (ctx.billCount >= LIMITS.billsPerGroup) return apiError(c, 409, "conflict", `at most ${LIMITS.billsPerGroup} bills per group`);
   try {
-    const bill = await db.createBill(c.env.DB, gid, input, actor(c), null, clientRef);
+    const bill = await db.createBill(c.env.DB, gid, input, actor(c), null, clientRef, paidToMe(c, input));
     notifyOthers(c, bill);
     return c.json({ bill }, 201);
   } catch (e) {
@@ -467,7 +470,7 @@ g.put("/bills/:bid", async (c) => {
   const ifUpdatedAt = typeof body === "object" && body !== null ? (body as { ifUpdatedAt?: unknown }).ifUpdatedAt : undefined;
   if (typeof ifUpdatedAt === "string" && ifUpdatedAt !== ctx.updatedAt)
     return apiError(c, 409, "stale", "someone changed this bill meanwhile");
-  return c.json({ bill: await db.updateBill(c.env.DB, gid, bid, input, actor(c)) });
+  return c.json({ bill: await db.updateBill(c.env.DB, gid, bid, input, actor(c), paidToMe(c, input)) });
 });
 
 g.delete("/bills/:bid", async (c) => {
@@ -483,6 +486,22 @@ g.post("/bills/:bid/restore", async (c) => {
   if (!bill) return apiError(c, 404, "not_found", "no deleted bill with that id");
   return c.json({ bill });
 });
+
+/** "Received" (0.12.19): only the person who was paid can say so, or take it back. Balances don't depend on it. */
+async function received(c: GCtx, on: boolean) {
+  const bid = c.req.param("bid") ?? "";
+  if (!ENTITY_ID_RE.test(bid)) return apiError(c, 404, "not_found", "bill not found");
+  const me = c.get("me")!;
+  const { bill, changed } = await db.setReceived(c.env.DB, gidOf(c), bid, me, on, actor(c));
+  if (!bill) return apiError(c, 404, "not_found", "bill not found");
+  if (bill.kind !== "payment") return apiError(c, 409, "conflict", "only a payment can be confirmed");
+  if (bill.shares[0]?.memberId !== me) return apiError(c, 403, "not_receiver", "only the person who was paid can confirm this");
+  const payer = changed && on ? (await db.getMember(c.env.DB, gidOf(c), bill.paidBy))?.email : null;
+  if (payer) pushInBackground(c, (_p, who) => ({ kind: "received", who, amount: bill.amount, currency: c.get("group").currency }), payer);
+  return c.json({ bill });
+}
+g.post("/bills/:bid/received", (c) => received(c, true));
+g.delete("/bills/:bid/received", (c) => received(c, false));
 
 // ---------- receipts (R2) ----------
 

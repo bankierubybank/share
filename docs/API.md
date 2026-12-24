@@ -45,6 +45,7 @@ Fx      = { currency: string; amount: number /* minor units of fx.currency */; r
 Bill    = { id; kind: 'expense'|'payment'; description; amount; paidBy /* first payer */; payers: Share[];
             date; category: Category; splitMode; split: Split /* normalized, for editing */; shares: Share[];
             fx: Fx | null; hasReceipt: boolean; recurrenceId: string | null; createdBy: string | null;
+            receivedAt: string | null /* 0.12.19, payments: confirmed by the person who was paid */;
             createdAt; updatedAt }
 Balance = { memberId; paid; owed; net }   // paid/owed = expenses only; net also includes payments
 Settlement = { from; to; amount }
@@ -148,6 +149,7 @@ Both join routes share the stricter link rate limit. Activity: `invite.create`, 
 | POST | `/api/groups/:gid/bills` | Bill body + optional `clientRef` | `201 { bill }`; (0.9) `clientRef` = 8–64 of `[A-Za-z0-9_-]`, unique per trip: if a bill with that key exists (even deleted) → `200 { bill, replayed: true }` with the first bill, nothing added (offline queue retries) |
 | PUT | `/api/groups/:gid/bills/:bid` | Bill body + optional `ifUpdatedAt` | `{ bill }`; (0.11) with `ifUpdatedAt` ≠ the bill's `updatedAt` → `409 stale` (offline edits) |
 | DELETE | `/api/groups/:gid/bills/:bid` | – | `204` **soft delete** (purged after 30 days) |
+| POST / DELETE | `/api/groups/:gid/bills/:bid/received` | `{}` / – | (0.12.19) `{ bill }` — the person who was paid confirms a payment arrived / takes it back; repeating changes nothing. `403 not_receiver` for anyone else, `409` for an expense. Creating a payment to yourself sets it; an edit that changes amount, payer or receiver clears it (or sets it, when the receiver made the edit). POST notifies the payer |
 | POST | `/api/groups/:gid/bills/:bid/restore` | – | `{ bill }`; 404 if not deleted |
 | PUT | `/api/groups/:gid/bills/:bid/receipt` | raw image | `201 { ok }`; magic-byte checked; replaces previous |
 | GET | `/api/groups/:gid/bills/:bid/receipt` | – | image (`Content-Security-Policy: default-src 'none'; sandbox`) |
@@ -194,7 +196,7 @@ Activity actions added: `comment.add`, `viewlink.create|revoke`, `bill.moveOut|m
 **Archived groups** are read-only: any write except `PATCH /groups/:gid` with `archived:false` (or delete group) → `409 archived`.
 
 Activity actions: `group.create|rename|currency|archive|unarchive|budget|dates|delete|restore`, `member.add|rename|promptpay|email|link|remove|join`,
-`bill.create|update|delete|restore|recurring`, `receipt.add|remove`, `recurring.create|stop`, `invite.create|revoke`, `category.add` (0.11), `category.update|remove` (0.11.2; `{ name }`), `member.leave` (0.12).
+`bill.create|update|delete|restore|recurring`, `receipt.add|remove`, `recurring.create|stop`, `invite.create|revoke`, `category.add` (0.11), `category.update|remove` (0.11.2; `{ name }`), `member.leave` (0.12), `payment.received|unreceived` (0.12.19).
 
 ## Scheduled (daily 00:17 UTC)
 1. Backup all tables → R2 `share-backups/backups/YYYY-MM-DD.json.gz` (keep 30 days). Restore: `scripts/restore-backup.mjs`.

@@ -66,6 +66,7 @@ import i_receipt_long from "@material-symbols/svg-400/outlined/receipt_long.svg?
 import i_remove from "@material-symbols/svg-400/outlined/remove.svg?raw";
 import i_repeat from "@material-symbols/svg-400/outlined/repeat.svg?raw";
 import i_restaurant from "@material-symbols/svg-400/outlined/restaurant.svg?raw";
+import i_schedule from "@material-symbols/svg-400/outlined/schedule.svg?raw";
 import i_school from "@material-symbols/svg-400/outlined/school.svg?raw";
 import i_search from "@material-symbols/svg-400/outlined/search.svg?raw";
 import i_search_off from "@material-symbols/svg-400/outlined/search_off.svg?raw";
@@ -74,6 +75,7 @@ import i_settings from "@material-symbols/svg-400/outlined/settings.svg?raw";
 import i_share from "@material-symbols/svg-400/outlined/share.svg?raw";
 import i_shopping_bag from "@material-symbols/svg-400/outlined/shopping_bag.svg?raw";
 import i_shopping_cart from "@material-symbols/svg-400/outlined/shopping_cart.svg?raw";
+import i_sort from "@material-symbols/svg-400/outlined/sort.svg?raw";
 import i_spa from "@material-symbols/svg-400/outlined/spa.svg?raw";
 import i_sports_soccer from "@material-symbols/svg-400/outlined/sports_soccer.svg?raw";
 import i_star from "@material-symbols/svg-400/outlined/star.svg?raw";
@@ -150,6 +152,7 @@ export const ICONS = {
   remove: i_remove,
   repeat: i_repeat,
   restaurant: i_restaurant,
+  schedule: i_schedule,
   school: i_school,
   search: i_search,
   search_off: i_search_off,
@@ -158,6 +161,7 @@ export const ICONS = {
   share: i_share,
   shopping_bag: i_shopping_bag,
   shopping_cart: i_shopping_cart,
+  sort: i_sort,
   spa: i_spa,
   sports_soccer: i_sports_soccer,
   star: i_star,

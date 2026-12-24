@@ -43,6 +43,8 @@ export interface Bill {
   id: string; kind: BillKind; description: string; amount: number; paidBy: string; payers: Share[]; date: string;
   category: BillCategory; splitMode: SplitMode; split: Split; shares: Share[]; fx: Fx | null; hasReceipt: boolean;
   recurrenceId: string | null; createdBy: string | null; createdAt: string; updatedAt: string; commentCount: number;
+  /** Payments: when the person who was paid confirmed it arrived (0.12.19). */
+  receivedAt: string | null;
 }
 /** A trip's favourite bill (v0.12): the bill as it would be saved (no date); null = no longer fits the trip. */
 export interface BillTemplate {
@@ -188,6 +190,8 @@ export const api = {
   deleteBill: (gid: string, bid: string) => req<void>("DELETE", b(gid, bid)),
   // Empty JSON body on purpose: every POST must be application/json (CSRF guard in src/index.ts).
   restoreBill: (gid: string, bid: string) => req<{ bill: Bill }>("POST", `${b(gid, bid)}/restore`, {}),
+  /** The person who was paid confirms a payment arrived, or takes that back. */
+  setReceived: (gid: string, bid: string, on: boolean) => req<{ bill: Bill }>(on ? "POST" : "DELETE", `${b(gid, bid)}/received`, on ? {} : undefined),
   uploadReceipt: (gid: string, bid: string, blob: Blob) =>
     req<{ ok: true }>("PUT", `${b(gid, bid)}/receipt`, undefined, { body: blob, type: blob.type || "image/jpeg" }),
   deleteReceipt: (gid: string, bid: string) => req<void>("DELETE", `${b(gid, bid)}/receipt`),

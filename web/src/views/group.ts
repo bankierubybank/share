@@ -13,6 +13,7 @@ import "@material/web/tabs/primary-tab.js";
 import { formatDay, spendDays } from "../dates";
 import { whoDid } from "../who";
 import { api, ApiError, type Activity, type Bill, type BillCategory, type BillTemplate, type Contact, type CustomCategory, type Group, type InviteStatus, type Member, type Recurrence, type Subgroup, type Summary, type TripPage } from "../api";
+import { avatar } from "../avatar";
 import { clear, h, icon, snackbar } from "../dom";
 import { confirmDialog, openDialog, type MdDialog } from "../dialogs";
 import { formatMoney } from "../money";
@@ -73,6 +74,8 @@ const localToday = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+/** How long a payment asks its receiver to confirm it. */
+const RECEIVED_ASK_MS = 14 * 86_400_000;
 /** Bills from which the list gets a search box. */
 const SEARCH_FROM = 10;
 
@@ -172,7 +175,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
       h("main", { class: "page stack", id: "main", dataset: { testid: "claim-view" } },
         h("h1", { class: "md-typescale-headline-small" }, t("group.claimTitle")),
         h("p", { class: "md-typescale-body-medium muted" }, t("group.claimText")),
-        h("md-list", { "aria-label": t("group.claimTitle") }, members.map((m) =>
+        h("md-list", { "aria-label": t("group.claimTitle") }, members.map((m, i) =>
           h("md-list-item", {
             type: "button", dataset: { testid: `claim-${m.name}` },
             onclick: async () => {
@@ -184,7 +187,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
                 snackbar(e instanceof Error ? e.message : t("common.saveFailed"));
               }
             },
-          }, h("div", { slot: "start", class: "avatar initial", "aria-hidden": "true" }, initial(m.name)), h("div", { slot: "headline" }, m.name)))),
+          }, avatar(m.name, i, "start"), h("div", { slot: "headline" }, m.name)))),
         h("md-text-button", { onclick: () => navigate("/") }, t("common.goHome"))));
   }
 
@@ -480,7 +483,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
   }
 
   const billOpts = () => ({
-    group: state.group, members: state.members, bills: state.bills, viewAs, subgroups: state.subgroups, categories: state.categories,
+    group: state.group, members: state.members, bills: state.bills, viewAs, subgroups: state.subgroups, categories: state.categories, me: state.me,
     onDeleted: undoable, onDuplicate: (b: Bill) => void duplicateBill(b), onSaving: track,
     templates: state.templates ?? [], onTemplate: (f: BillTemplate) => void fromTemplate(f), onTemplatesChanged: templatesChanged,
   });
@@ -760,6 +763,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
           b.fx && `${formatMoney(b.fx.amount, b.fx.currency, "code")} @ ${b.fx.rate}`,
           b.recurrenceId && t("bills.repeating"),
           b.hasReceipt && t("bills.receipt"),
+          b.receivedAt ? t("recv.tag") : awaiting(b) && t("recv.tagWaiting"),
           b.commentCount > 0 && tn("bills.comments", b.commentCount),
         ].filter(Boolean).join(" · ");
         const cat = isPayment ? { icon: "payments" as const, label: t("bill.payment") } : categoryInfo(b.category, state.categories);
@@ -889,6 +893,26 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
         !readOnly() && h("md-filled-tonal-button", { onclick: () => addBill({ from: s.from, to: s.to, amount: s.amount }), dataset: { testid: "hero-settle" },
           "aria-label": t("summary.settleAria", { from: memberName(s.from), to: memberName(s.to), amount: money(s.amount) }) }, t("summary.settle")));
     }) : [];
+    // Payments to me I haven't confirmed yet (0.12.19): one tap says the money arrived.
+    const arrived = !isView && !readOnly() && you ? state.bills.filter((b) => awaiting(b) && b.shares[0].memberId === state.me && !pending.has(b.id) && !isQueued(b.id)) : [];
+    const asks = arrived.slice(0, 2).map((b) => {
+      const what = { name: memberName(b.paidBy), amount: money(b.amount) };
+      return h("li", { class: "in", dataset: { testid: "hero-received" } },
+        icon("schedule"),
+        h("span", { class: "grow md-typescale-body-large" }, t("recv.paidYou", what)),
+        h("md-filled-tonal-button", { dataset: { testid: "hero-received-yes" }, "aria-label": t("recv.aria", what), onclick: async (e: Event) => {
+          const btn = e.currentTarget as HTMLElement & { disabled: boolean };
+          btn.disabled = true;
+          try {
+            await api.setReceived(gid, b.id, true);
+            snackbar(t("recv.saved", what));
+            void refresh();
+          } catch (err) {
+            btn.disabled = false;
+            snackbar(err instanceof Error ? err.message : t("common.saveFailed"));
+          }
+        } }, t("recv.button")));
+    });
     return h("section", { class: `trip-hero ${tone}`, dataset: { testid: "my-card" }, "aria-live": "polite", "aria-label": who ? (you ? t("hero.you") : t("mycard.title", { name })) : t("hero.trip") },
       h("div", { class: "hero-top" },
         h("span", { class: "hero-who md-typescale-label-large" }, who ? (you ? `${t("hero.you")} · ${name}` : t("mycard.title", { name })) : t("hero.trip")),
@@ -897,7 +921,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
         ? h("p", { class: "hero-net md-typescale-headline-medium tabular", dataset: { testid: "my-net" } }, net)
         : h("p", { class: `hero-net md-typescale-headline-medium ${state.bills.length ? "tabular" : ""}` }, state.bills.length ? money(summary.total) : readOnly() ? t("bills.none") : t("hero.nothingYet")),
       bal && h("p", { class: "md-typescale-body-medium hero-sub hero-paid tabular" }, t(you ? "hero.youPaid" : "mycard.spent", { paid: money(bal.paid), owed: money(bal.owed) })),
-      actions.length > 0 && h("ul", { class: "hero-actions", "aria-label": t("summary.whoPays") }, actions,
+      actions.length + asks.length > 0 && h("ul", { class: "hero-actions", "aria-label": t("summary.whoPays") }, asks, actions,
         actions.length > 2 && h("li", { class: "more" },
           h("md-text-button", { dataset: { testid: "hero-more" }, onclick: () => { showTab("summary"); window.scrollTo(0, 0); } },
             tn("hero.more", actions.length - 2)))),
@@ -963,7 +987,7 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
     const balances = h("div", { class: "balances", dataset: { testid: "balances" }, role: "list" },
       summary.balances.map((b) =>
         h("div", { class: `balance-row ${viewAs === b.memberId ? "me" : ""}`, role: "listitem", dataset: { testid: "balance-row" } },
-          h("div", { class: "avatar initial", "aria-hidden": "true" }, initial(memberName(b.memberId))),
+          avatar(memberName(b.memberId), state.members.findIndex((m) => m.id === b.memberId)),
           h("div", { class: "balance-main" },
             h("div", { class: "balance-top" },
               h("span", { class: "md-typescale-body-large balance-name" }, memberName(b.memberId)),
@@ -996,16 +1020,23 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
   const tripUrl = () => `${location.origin}/g/${encodeURIComponent(gid)}`;
   const debt = (s: { from: string; to: string; amount: number }) => ({ from: memberName(s.from), to: memberName(s.to), amount: money(s.amount) });
 
+  /** A recent payment whose receiver could confirm it (has a sign-in) but hasn't. Older ones stay quiet. */
+  function awaiting(b: Bill) {
+    return b.kind === "payment" && !b.receivedAt && Date.now() - Date.parse(b.createdAt) < RECEIVED_ASK_MS
+      && !!state.members.find((m) => m.id === b.shares[0]?.memberId)?.email;
+  }
+
   function remindButton(s: { from: string; to: string; amount: number }, testid: string) {
-    return h("md-icon-button", {
-      dataset: { testid }, title: t("remind.aria", { name: memberName(s.from) }), "aria-label": t("remind.aria", { name: memberName(s.from) }),
+    // A bell alone didn't say what it does: a short caption under it (0.12.19).
+    return h("button", {
+      type: "button", class: "remind", dataset: { testid }, title: t("remind.aria", { name: memberName(s.from) }), "aria-label": t("remind.aria", { name: memberName(s.from) }),
       onclick: async (e: Event) => {
         e.stopPropagation();
         const r = await loadRemind();
         const pp = state.members.find((m) => m.id === s.to)?.promptpay ?? null;
         await r.shareText(state.group.name, r.reminderText(state.group.name, debt(s), pp, tripUrl()));
       },
-    }, icon("notifications"));
+    }, icon("notifications"), h("span", null, t("remind.button")));
   }
 
   async function remindEveryone() {
@@ -1145,9 +1176,9 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
     return h("section", { class: "card flush", "aria-labelledby": "people-title" },
       h("div", { class: "card-head" }, h("h2", { class: "md-typescale-title-medium", id: "people-title" }, t("tab.members")), h("span", { class: "muted md-typescale-body-medium" }, String(state.members.length))),
       h("md-list", { dataset: { testid: "members-list" }, "aria-label": t("tab.members") },
-        state.members.map((m) =>
+        state.members.map((m, i) =>
           h("md-list-item", { dataset: { testid: "member-item" } },
-            h("div", { slot: "start", class: "avatar initial", "aria-hidden": "true" }, initial(m.name)),
+            avatar(m.name, i, "start"),
             h("div", { slot: "headline" }, m.name, m.id === state.me && h("span", { class: "you-tag", dataset: { testid: "member-you" } }, t("member.you"))),
             // Emails are only shown inside the trip (never in view links); service-token ids stay hidden.
             !isView && h("div", { slot: "supporting-text", class: m.email ? "" : "muted", dataset: { testid: "member-email" } },
@@ -1450,9 +1481,6 @@ export async function renderGroup(root: HTMLElement, gid: string, mode: "edit" |
   }
 }
 
-function initial(name: string) {
-  return [...name.trim()][0]?.toUpperCase() ?? "?";
-}
 
 function formatDate(iso: string) {
   return formatDay(iso, locale());

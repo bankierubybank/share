@@ -56,6 +56,8 @@ export interface Bill {
   fx: Fx | null;
   hasReceipt: boolean;
   recurrenceId: string | null;
+  /** Payments: when the person who was paid confirmed the money arrived (0.12.19). */
+  receivedAt: string | null;
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;
@@ -88,13 +90,13 @@ const GROUP_COLS = "id, name, currency, archived_at, created_at, budget, start_d
 interface BillRow {
   id: string; kind: "expense" | "payment"; description: string; amount: number; paid_by: string; date: string;
   split_mode: SplitMode; split_json: string | null; category: string; original_currency: string | null;
-  original_amount: number | null; fx_rate: string | null; receipt_key: string | null; recurrence_id: string | null;
+  original_amount: number | null; fx_rate: string | null; receipt_key: string | null; recurrence_id: string | null; received_at: string | null;
   created_by: string | null; created_at: string; updated_at: string; comment_count: number;
 }
 interface ShareRow { bill_id: string; member_id: string; amount: number }
 
 const BILL_COLS =
-  "(SELECT count(*) FROM bill_comments c WHERE c.bill_id = b.id) AS comment_count, b.id, b.kind, b.description, b.amount, b.paid_by, b.date, b.split_mode, b.split_json, b.category, b.original_currency, b.original_amount, b.fx_rate, b.receipt_key, b.recurrence_id, b.created_by, b.created_at, b.updated_at";
+  "(SELECT count(*) FROM bill_comments c WHERE c.bill_id = b.id) AS comment_count, b.id, b.kind, b.description, b.amount, b.paid_by, b.date, b.split_mode, b.split_json, b.category, b.original_currency, b.original_amount, b.fx_rate, b.receipt_key, b.recurrence_id, b.received_at, b.created_by, b.created_at, b.updated_at";
 const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 
 const toGroup = (r: GroupRow): Group => ({
@@ -129,6 +131,7 @@ function toBill(b: BillRow, shares: Share[], payers: Share[]): Bill {
       : null,
     hasReceipt: b.receipt_key !== null,
     recurrenceId: b.recurrence_id,
+    receivedAt: b.received_at ?? null,
     createdBy: b.created_by,
     createdAt: b.created_at,
     updatedAt: b.updated_at,
@@ -600,12 +603,13 @@ const billDetail = (input: BillInput) => ({ description: input.description, amou
 
 function billInsertStatements(
   db: D1Database, gid: string, bid: string, input: BillInput, actor: string | null, recurrenceId: string | null, clientRef: string | null = null,
+  received = false,
 ) {
   return [
     db
       .prepare(
         `INSERT INTO bills (id, group_id, kind, description, amount, paid_by, date, split_mode, split_json, category,
-          original_currency, original_amount, fx_rate, recurrence_id, created_by, client_ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          original_currency, original_amount, fx_rate, recurrence_id, created_by, client_ref, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${received ? NOW : "NULL"})`,
       )
       .bind(
         bid, gid, input.kind, input.description, input.amount, input.payers[0].memberId, input.date, input.splitMode,
@@ -617,11 +621,13 @@ function billInsertStatements(
   ];
 }
 
+/** `received`: a payment recorded by the person who got it needs no confirming. */
 export async function createBill(
   db: D1Database, gid: string, input: BillInput, actor: string | null, recurrenceId: string | null = null, clientRef: string | null = null,
+  received = false,
 ): Promise<Bill> {
   const bid = entityId();
-  const r = await db.batch([...billInsertStatements(db, gid, bid, input, actor, recurrenceId, clientRef), ...billStatements(db, gid, bid)]);
+  const r = await db.batch([...billInsertStatements(db, gid, bid, input, actor, recurrenceId, clientRef, received), ...billStatements(db, gid, bid)]);
   return billsFrom(r.slice(-3))[0];
 }
 
@@ -646,17 +652,25 @@ export async function createOccurrences(
   return true;
 }
 
-export async function updateBill(db: D1Database, gid: string, bid: string, input: BillInput, actor: string | null): Promise<Bill | null> {
+/**
+ * A payment's confirmation survives an edit only while amount, payer and receiver stay the same; else it is dropped,
+ * unless `byReceiver` (the person who gets the money made the edit).
+ */
+export async function updateBill(db: D1Database, gid: string, bid: string, input: BillInput, actor: string | null, byReceiver = false): Promise<Bill | null> {
   // Existence + group scope checked by caller; batch is atomic and reads the result back in the same round trip.
   const r = await db.batch([
     db
       .prepare(
-        `UPDATE bills SET kind = ?, description = ?, amount = ?, paid_by = ?, date = ?, split_mode = ?, split_json = ?, category = ?,
-         original_currency = ?, original_amount = ?, fx_rate = ?, updated_at = ${NOW} WHERE id = ? AND group_id = ?`,
+        `UPDATE bills SET received_at = CASE
+           WHEN ?1 <> 'payment' THEN NULL
+           WHEN kind = 'payment' AND amount = ?3 AND paid_by = ?4 AND EXISTS (SELECT 1 FROM bill_shares s WHERE s.bill_id = bills.id AND s.member_id = ?14) THEN received_at
+           ${byReceiver ? `ELSE ${NOW}` : "ELSE NULL"} END, kind = ?1, description = ?2, amount = ?3, paid_by = ?4, date = ?5, split_mode = ?6, split_json = ?7, category = ?8,
+         original_currency = ?9, original_amount = ?10, fx_rate = ?11, updated_at = ${NOW} WHERE id = ?12 AND group_id = ?13`,
       )
       .bind(
         input.kind, input.description, input.amount, input.payers[0].memberId, input.date, input.splitMode, JSON.stringify(input.split),
         input.category, input.fx?.currency ?? null, input.fx?.amount ?? null, input.fx?.rate ?? null, bid, gid,
+        input.shares[0]?.memberId ?? "",
       ),
     db.prepare("DELETE FROM bill_shares WHERE bill_id = ?").bind(bid),
     db.prepare("DELETE FROM bill_payers WHERE bill_id = ?").bind(bid),
@@ -693,6 +707,23 @@ export async function restoreBill(db: D1Database, gid: string, bid: string, acto
     ...billStatements(db, gid, bid),
   ]);
   return r[0].meta.changes ? billsFrom(r.slice(-3))[0] : null;
+}
+
+/**
+ * The receiver (`me`) confirms a payment arrived, or takes that back. Only their own payments match; `changed` is
+ * false when it already was so. The bill is null if it isn't in this trip.
+ */
+export async function setReceived(db: D1Database, gid: string, bid: string, me: string, on: boolean, actor: string | null) {
+  const r = await db.batch([
+    db.prepare(
+      `UPDATE bills SET received_at = ${on ? NOW : "NULL"}, updated_at = ${NOW} WHERE id = ? AND group_id = ? AND deleted_at IS NULL
+         AND kind = 'payment' AND received_at IS ${on ? "NULL" : "NOT NULL"}
+         AND EXISTS (SELECT 1 FROM bill_shares s WHERE s.bill_id = bills.id AND s.member_id = ?)`,
+    ).bind(bid, gid, me),
+    billActivity(db, gid, bid, actor, on ? "payment.received" : "payment.unreceived"),
+    ...billStatements(db, gid, bid),
+  ]);
+  return { changed: r[0].meta.changes > 0, bill: billsFrom(r.slice(-3))[0] ?? null };
 }
 
 export async function deletedBillIds(db: D1Database, gid: string): Promise<Set<string>> {

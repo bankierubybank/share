@@ -180,9 +180,9 @@ CI 2026-12-23 (PR #11, no app change): advisory and migration checks added, docs
 | 13 | "Spent" meant "paid" | ✅ |
 
 Review leftovers (not picked): ~~bill-dialog split chip scrolled out of view (4)~~ (0.12.13), ~~two per-day numbers + truncated
-biggest bill (9)~~ (0.12.16, 0.12.17), ~~Settings as one long dialog (10)~~ (0.12.15), ~~short laptop bill dialog (11)~~ (0.12.13), sort as an icon (12),
-~~"group" vs "trip" wording (14)~~ (0.12.17), ~~names instead of emails in history (15)~~ (0.12.14), bell label (16), avatar colours (17),
-~~confirm on the join page (18), empty-trip double message (19)~~ (0.12.17), ~~year in bill dates (20)~~ (0.12.12), notifications help (21).
+biggest bill (9)~~ (0.12.16, 0.12.17), ~~Settings as one long dialog (10)~~ (0.12.15), ~~short laptop bill dialog (11)~~ (0.12.13), ~~sort as an icon (12)~~ (0.12.19),
+~~"group" vs "trip" wording (14)~~ (0.12.17), ~~names instead of emails in history (15)~~ (0.12.14), ~~bell label (16), avatar colours (17)~~ (0.12.19),
+~~confirm on the join page (18), empty-trip double message (19)~~ (0.12.17), ~~year in bill dates (20)~~ (0.12.12), ~~notifications help (21)~~ (0.12.19).
 
 ## v0.12.2 status (security audit run 1)
 
@@ -248,9 +248,16 @@ server errors in Thai (7), confirm on joining (8)~~ (0.12.17), ~~empty bill flag
 | Search only from 10 bills | ✅ / opens it on shorter trips |
 | Copy trip | ✅ access for the others is opt-in |
 
+## v0.12.19 status
+
+| Item | State |
+|------|-------|
+| "Received" confirmation on payments | ✅ migration 0013; only the person who was paid |
+| Review leftovers 12, 16, 17, 21 (sort icon, bell caption, colours, notifications text) | ✅ that review is done |
+
 ## Next ideas (backlog)
 - Not picked yet: live FX rates, trip kitty (shared cash pot), import Splitwise/KittySplit CSV, weekly
-  "you owe" push, quick text entry (AI), "received" confirmation, bill-dialog
+  "you owe" push, quick text entry (AI), bill-dialog
   suggestions, undo for more actions, join-flow tips, staging env, Durable
   Object per trip.
 - Tech debt from the 0.10 review: all done (ISSUES #52, 0.12.11).

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.19 — 2026-12-24
+
+- **"Received" on payments**: the person who was paid confirms the money arrived, with one tap in the trip header (for
+  14 days after a payment is recorded) or in the payment itself, where they can also take it back. The bill list shows
+  "Received" or "Not confirmed yet", and the payer gets a notification. A payment recorded by the person who was paid is
+  confirmed from the start; changing its amount, payer or receiver drops the confirmation. Balances don't depend on it.
+  People without a sign-in can't confirm, so nothing waits for them. Migration `0013_received`.
+- **Sort on home is an icon** next to the search box; it used to take a row of its own on phones.
+- **The reminder bell has a caption**, "Remind".
+- **A colour per person** on their round initial: Bank and Ben no longer look the same.
+- The notifications text says everything they are sent for, not only new bills.
+
 ## 0.12.18 — 2026-12-23
 
 - **Copy trip** (Settings → Copy trip, also for archived trips): a new trip with the same people (names, PromptPay),

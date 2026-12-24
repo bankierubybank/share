@@ -80,7 +80,7 @@ Worker "share"  (src/index.ts, Hono)    run_worker_first = ["/api/*"], placement
   `seen_at` (0007): when that identity first opened the trip — after that only they can change `email`.
 - `bills(id PK, group_id FK, kind, description, amount, paid_by FK (first payer), date, split_mode, split_json,
   category, original_currency, original_amount, fx_rate, receipt_key, recurrence_id, created_by, deleted_at, created_at, updated_at,
-  client_ref)` — `client_ref` (0006): retry key of offline-queued creates, unique `(group_id, client_ref)` where set
+  client_ref, received_at)` — `received_at` (0013): payments, when the person who was paid confirmed it (no effect on balances); `client_ref` (0006): retry key of offline-queued creates, unique `(group_id, client_ref)` where set
 - `bill_shares(bill_id FK, member_id FK, amount)` PK `(bill_id, member_id)` — who owes what (resolved cents)
 - `bill_payers(bill_id FK, member_id FK, amount)` PK `(bill_id, member_id)` — who paid what
 - `activity(id, group_id FK, at, actor, action, entity_id, detail JSON)`

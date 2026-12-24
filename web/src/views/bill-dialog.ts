@@ -10,6 +10,7 @@ import { downscaleImage } from "../image";
 import { promptPayPayload, renderQr } from "../promptpay";
 import { pickGroupDialog, withMissingMembers } from "./move";
 import { whoDid } from "../who";
+import { formatDay } from "../dates";
 
 type Field = HTMLElement & { value: string; error: boolean; errorText: string; disabled: boolean; focus(): void; select(): void };
 type Select = HTMLElement & { value: string };
@@ -59,6 +60,8 @@ export interface BillDialogOptions {
   /** Favourites were added or removed here (the caller reloads its list). */
   /** A favourite was saved or removed: the page updates its list at once (ISSUES #69), then refreshes. */
   onTemplatesChanged?: (change: { added?: BillTemplate; removed?: string }) => void;
+  /** My person in this trip: a payment to me gets "Received". */
+  me?: string | null;
   /** An already-scanned receipt (v0.12 multi-scan): prefill a new bill from it; the photo becomes its receipt. */
   scanned?: { scan: ReceiptScan; image: Blob };
 }
@@ -66,7 +69,7 @@ export interface BillDialogOptions {
 /** A favourite as a bill to prefill a new one from (the dialog's `template`). */
 export function templateBill(fav: BillTemplate): Bill {
   return {
-    ...fav.bill!, id: "", date: "", shares: [], hasReceipt: false, recurrenceId: null, createdBy: null, createdAt: "", updatedAt: "", commentCount: 0,
+    ...fav.bill!, id: "", date: "", shares: [], hasReceipt: false, recurrenceId: null, receivedAt: null, createdBy: null, createdAt: "", updatedAt: "", commentCount: 0,
   };
 }
 
@@ -729,7 +732,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
     }
     const now = new Date().toISOString();
     const shown: Bill = {
-      ...(bill ?? { hasReceipt: false, recurrenceId: null, createdBy: null, createdAt: now, commentCount: 0 }),
+      ...(bill ?? { hasReceipt: false, recurrenceId: null, receivedAt: null, createdBy: null, createdAt: now, commentCount: 0 }),
       id: bill?.id ?? `tmp-${crypto.randomUUID()}`,
       kind: parsed.kind, description: parsed.description, amount: parsed.amount, paidBy: parsed.payers[0].memberId,
       payers: parsed.payers, date: parsed.date, category: parsed.category, splitMode: parsed.splitMode,
@@ -856,6 +859,38 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
     }
   }
 
+  // ---------- received (0.12.19): the person who was paid confirms; acts at once, like comments ----------
+  const receivedBox = h("div", { class: "row wrap received", dataset: { testid: "received-box" }, "aria-live": "polite" });
+  function renderReceived() {
+    const to = members.find((m) => m.id === bill?.shares[0]?.memberId);
+    if (!bill || kind !== "payment" || !to) return;
+    const mine = to.id === opts.me;
+    const set = async (e: Event) => {
+      const btn = e.currentTarget as HTMLElement & { disabled: boolean };
+      btn.disabled = true;
+      try {
+        const saved = (await api.setReceived(gid, bill.id, !bill.receivedAt)).bill;
+        Object.assign(bill, { receivedAt: saved.receivedAt, updatedAt: saved.updatedAt });
+        changed = true;
+        renderReceived();
+      } catch (err) {
+        formError.textContent = err instanceof ApiError ? err.message : t("common.saveFailed");
+        btn.disabled = false;
+      }
+    };
+    // Someone without a sign-in can't confirm: nothing to wait for.
+    if (!bill.receivedAt && !to.email) return clear(receivedBox);
+    clear(receivedBox,
+      icon(bill.receivedAt ? "check_circle" : "schedule"),
+      h("span", { class: "grow md-typescale-body-medium" }, bill.receivedAt
+        ? t("recv.done", { name: to.name, date: formatDay(bill.receivedAt, locale(), { weekday: false }) })
+        : mine ? t("recv.ask") : t("recv.waiting", { name: to.name })),
+      mine && (bill.receivedAt
+        ? h("md-text-button", { type: "button", dataset: { testid: "received-undo" }, onclick: set }, t("common.undo"))
+        : h("md-filled-tonal-button", { type: "button", dataset: { testid: "received-yes" }, onclick: set }, t("recv.button"))));
+  }
+  renderReceived();
+
   // ---------- layout ----------
   const title = bill ? (kind === "payment" ? t("bill.editPayment") : t("bill.edit")) : kind === "payment" ? t("bill.recordPayment") : t("bill.add");
   const meta = bill?.createdBy ? h("div", { class: "md-typescale-body-small muted", dataset: { testid: "bill-created-by" } },
@@ -871,7 +906,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
               h("md-assist-chip", { label: t("bill.payHalf"), dataset: { testid: "pay-half" },
                 onclick: () => { amount.value = toInput(Math.round(opts.payment!.amount / 2), currency); renderQrBox(); } })),
             h("p", { class: "md-typescale-body-small muted" }, t("bill.payPartial"))),
-          qrBox, date, description, bill && commentsBox, formError)
+          bill && receivedBox, qrBox, date, description, bill && commentsBox, formError)
       : h("div", { class: "stack" },
           !bill && !group.archived && h("div", { class: "row wrap tight-gap" }, scanInput, scanBtn),
           favChips(),

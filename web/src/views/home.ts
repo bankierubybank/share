@@ -1,3 +1,5 @@
+import "@material/web/menu/menu.js";
+import "@material/web/menu/menu-item.js";
 import { api, ApiError, type MyGroup, type Overview } from "../api";
 import { formatDay } from "../dates";
 import { clear, h, icon, snackbar } from "../dom";
@@ -255,12 +257,20 @@ export function renderHome(root: HTMLElement) {
       type: "search", label: t("home.search"), class: "grow", value: query, dataset: { testid: "trip-search" },
       oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; renderList(); },
     });
-    const sortSel = h("md-outlined-select", { quick: true, label: t("home.sort"), dataset: { testid: "trip-sort" },
-      onchange: (e: Event) => { sort = (e.target as HTMLInputElement).value as TripSort; setTripSort(sort); renderList(); } },
-      (["recent", "name", "balance"] as const).map((v) =>
-        h("md-select-option", { value: v, selected: v === sort }, h("div", { slot: "headline" }, t(`home.sort.${v}`)))));
+    // Sort is an icon next to the search box (0.12.19): as a select it took a row of its own on phones.
+    const sortBtn = h("md-icon-button", { id: "trip-sort", "aria-haspopup": "menu", dataset: { testid: "trip-sort" }, onclick: () => (sortMenu.open ? sortMenu.close() : sortMenu.show()) }, icon("sort"));
+    const sortMenu = h("md-menu", { anchor: "trip-sort", quick: true, dataset: { testid: "trip-sort-menu" } }) as HTMLElement & { open: boolean; show(): void; close(): void };
+    const paintSort = () => {
+      const label = `${t("home.sort")}: ${t(`home.sort.${sort}`)}`;
+      sortBtn.setAttribute("aria-label", label);
+      sortBtn.title = label;
+      clear(sortMenu, (["recent", "name", "balance"] as const).map((v) =>
+        h("md-menu-item", { type: "button", selected: v === sort, dataset: { testid: `trip-sort-${v}` }, onclick: () => { sort = v; setTripSort(v); paintSort(); renderList(); } },
+          h("div", { slot: "headline" }, t(`home.sort.${v}`)), v === sort && icon("check", "end"))));
+    };
+    paintSort();
     // Controls only once the list is long enough to need them.
-    const controls = trips.length >= 5 && h("div", { class: "row wrap trip-controls" }, search, sortSel);
+    const controls = trips.length >= 5 && h("div", { class: "row trip-controls" }, search, h("span", { class: "menu-anchor" }, sortBtn, sortMenu));
 
     return trips.length
       ? h("section", { class: "card" }, h("h2", { class: "md-typescale-title-medium" }, t("common.yourGroups")), controls, recentList, none)
