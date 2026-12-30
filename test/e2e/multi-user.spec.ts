@@ -1,6 +1,6 @@
 import type { Browser, Page } from "@playwright/test";
 import { contextAs, expect, test } from "./fixtures";
-import { addEqualBill, createGroup, fill, saveBill, uniq } from "./helpers";
+import { addEqualBill, createGroup, field, fill, saveBill, uniq } from "./helpers";
 
 // Several people with the trip open on their own screens, all adding bills in the same moment.
 
@@ -43,46 +43,66 @@ test("four people add bills together; every screen ends up with all of them and 
   await close();
 });
 
-test("two people edit the same bill: the second is told, sees the first one's change, and can edit again", async ({ page, browser, baseURL }) => {
+test("two people edit the same bill: the second one's typing is kept and laid over the first one's change", async ({ page, browser, baseURL }) => {
   test.skip(remote, "needs several identities (local only)");
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const { gid, others: [ben], close } = await together(page, browser, baseURL!, ["Ann", "Ben"]);
   await addEqualBill(page, "Dinner", "100", "Ann");
   await ben.goto(`/g/${gid}`);
   const ready = (p: Page) => expect(p.getByTestId("bill-dialog")).toHaveAttribute("data-ready", "1");
-  for (const p of [page, ben]) {
-    await p.getByTestId("bill-item").click();
-    await ready(p);
-  }
+  const row = page.getByTestId("bill-item");
+  const openBoth = async () => {
+    for (const p of [page, ben]) {
+      await p.getByTestId("bill-item").click();
+      await ready(p);
+    }
+  };
+  await openBoth();
   await fill(ben, "bill-amount", "250");
   await saveBill(ben);
-  await expect(ben.getByTestId("bill-item")).not.toHaveAttribute("data-saving", "1");
-  await expect(ben.getByTestId("bill-item")).toContainText("250");
 
+  // Different fields: both changes are in the form; saving keeps both.
   await fill(page, "bill-description", "Late dinner");
-  await saveBill(page);
-  await expect(page.locator(".snackbar")).toContainText("Someone else just changed “Late dinner”");
-  await expect(page.getByTestId("bill-item")).toContainText("Dinner");
-  await expect(page.getByTestId("bill-item")).toContainText("250");
-  await page.locator(".snackbar").getByRole("button", { name: "Edit" }).click();
+  await page.getByTestId("bill-save").click();
+  await expect(page.getByTestId("clash-note")).toContainText("Someone else changed this bill");
   await ready(page);
-  await fill(page, "bill-description", "Late dinner");
+  await expect(page.getByTestId("clash-note").locator("li")).toHaveCount(0);
+  await expect(field(page, "bill-description")).toHaveValue("Late dinner");
+  await expect(field(page, "bill-amount")).toHaveValue("250.00");
   await saveBill(page);
-  await expect(page.getByTestId("bill-item")).toContainText("Late dinner");
-  await expect(page.getByTestId("bill-item")).toContainText("250");
+  await expect(row).toContainText("Late dinner");
+  await expect(row).toContainText("250");
 
-  // Deleted by the other one while this one is editing.
-  await expect(page.getByTestId("bill-item")).not.toHaveAttribute("data-saving", "1");
-  await page.getByTestId("bill-item").click();
+  // The same field: mine is filled in, theirs is shown; leaving asks first and keeps theirs.
+  await expect(ben.getByTestId("bill-item")).toContainText("Late dinner", { timeout: 40_000 });
+  await openBoth();
+  await fill(ben, "bill-amount", "260");
+  await saveBill(ben);
+  await fill(page, "bill-amount", "300");
+  await page.getByTestId("bill-save").click();
+  await expect(page.getByTestId("clash-amount")).toContainText("260");
+  await ready(page);
+  await expect(field(page, "bill-amount")).toHaveValue("300.00");
+  await page.getByTestId("bill-cancel").click();
+  await page.getByTestId("confirm-ok").click();
+  await expect(page.getByTestId("bill-dialog")).toHaveCount(0);
+  await expect(row).toContainText("260");
+
+  // Deleted by the other one while this one is editing: mine can come back as a new bill.
+  await row.click();
   await ready(page);
   await ben.evaluate(async (g) => {
     const b = (await fetch(`/api/groups/${g}`).then((r) => r.json())).bills[0];
     await fetch(`/api/groups/${g}/bills/${b.id}`, { method: "DELETE" });
   }, gid);
-  await fill(page, "bill-amount", "300");
+  await fill(page, "bill-amount", "320");
   await saveBill(page);
   await expect(page.locator(".snackbar")).toContainText("Someone else just deleted “Late dinner”");
-  await expect(page.getByTestId("bill-item")).toHaveCount(0);
+  await expect(row).toHaveCount(0);
+  await page.locator(".snackbar").getByRole("button", { name: "Add again" }).click();
+  await ready(page);
+  await saveBill(page);
+  await expect(row).toContainText("320");
   await close();
 });
 

@@ -147,7 +147,9 @@ export function renderHome(root: HTMLElement) {
     h("div", { class: "row wrap name-row" }, nameField, currency),
     memberField,
     chips,
-    h("div", { class: "row end" }, createBtn),
+    h("div", { class: "row wrap spread" },
+      h("md-text-button", { type: "button", dataset: { testid: "import-open" }, onclick: () => void import("./import").then((m) => m.importDialog()) }, icon("table_view", "icon"), t("import.open")),
+      createBtn),
   );
 
   const line = (g: Trip) =>

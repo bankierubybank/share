@@ -11,6 +11,7 @@ import { promptPayPayload, renderQr } from "../promptpay";
 import { pickGroupDialog, withMissingMembers } from "./move";
 import { whoDid } from "../who";
 import { formatDay } from "../dates";
+import type { EditField } from "../merge-edit";
 
 type Field = HTMLElement & { value: string; error: boolean; errorText: string; disabled: boolean; focus(): void; select(): void };
 type Select = HTMLElement & { value: string };
@@ -32,6 +33,12 @@ export interface BillDialogOptions {
   /** All live bills — for smart defaults (last fx rate per currency). */
   bills: Bill[];
   bill?: Bill;
+  /**
+   * Edit (0.13.0): my earlier changes to this bill, which couldn't be saved. The form opens with `shown`; `from` = the
+   * bill those changes were made on, when it isn't `bill`. `clash` = someone else changed it meanwhile (`bill` = theirs)
+   * and which of my fields they changed too. `photo` = the receipt I had attached.
+   */
+  retry?: { shown: Bill; from?: Bill; photo?: Blob; clash?: EditField[] };
   /** Prefill for a new payment (from a settlement suggestion). */
   payment?: { from: string; to: string; amount: number };
   /** "Viewing as" member: default payer for quick add. */
@@ -84,10 +91,12 @@ export interface PendingSave {
   input?: BillInput;
   /** Edit: the bill's updatedAt it started from (an edit only applies if nobody changed it since). */
   base?: string;
+  /** Edit: that bill as it was (0.13.0): what I changed = `bill` against this. */
+  from?: Bill;
   /** Delete: the bill being deleted (to queue it offline, and for Undo). */
   original?: Bill;
-  /** A receipt photo was attached (not kept when the bill is queued offline). */
-  receipt?: boolean;
+  /** The receipt photo attached (not kept when the bill is queued offline). */
+  photo?: Blob;
 }
 
 const today = () => {
@@ -112,12 +121,14 @@ const MODES: SplitMode[] = ["equal", "exact", "shares", "percent", "itemized"];
 /** Opens add/edit dialog. Resolves true when something was saved or deleted. */
 export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> {
   const { group, members, bill } = opts;
-  const src = bill ?? opts.draft ?? opts.template;
+  const src = opts.retry?.shown ?? bill ?? opts.draft ?? opts.template;
   const gid = group.id;
   const currency = group.currency;
   const memberIds = new Set(members.map((m) => m.id));
   const kind: BillKind = src?.kind ?? (opts.payment ? "payment" : "expense");
   let changed = false;
+  // The page's copy may be refreshed while the dialog is open: this is what the edit started from.
+  const before = bill && structuredClone(bill);
 
   // ---------- state ----------
   const s0 = src?.split;
@@ -139,7 +150,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
   const payerAmounts = new Map<string, string>(src && src.payers.length > 1 ? src.payers.map((p) => [p.memberId, toInput(p.amount, currency)]) : []);
   let fxOn = !!src?.fx;
   let repeat: "none" | "weekly" | "monthly" = "none";
-  let pendingReceipt: Blob | null = null;
+  let pendingReceipt: Blob | null = opts.retry?.photo ?? null;
   let previewUrl: string | null = null;
   let removeReceipt = false;
 
@@ -201,7 +212,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
     dataset: { testid: "bill-description" },
   }) as Field;
 
-  const date = h("md-outlined-text-field", { label: t("bill.date"), type: "date", value: (bill ?? opts.draft)?.date ?? today(), required: true, dataset: { testid: "bill-date" } }) as Field;
+  const date = h("md-outlined-text-field", { label: t("bill.date"), type: "date", value: (opts.retry?.shown ?? bill ?? opts.draft)?.date ?? today(), required: true, dataset: { testid: "bill-date" } }) as Field;
 
   const memberOptions = (sel: string) =>
     members.map((m) => h("md-select-option", { value: m.id, selected: m.id === sel }, h("div", { slot: "headline" }, m.name)));
@@ -755,7 +766,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
     })();
     if (kind === "expense" && !multiPayer) store.set(lastPayerKey(gid), paidBy.value);
     snackbar(bill ? t("bill.updated") : kind === "payment" ? t("bill.paymentRecorded") : t("bill.added"));
-    opts.onSaving!({ id: shown.id, bill: shown, done, input: body, receipt: !!receipt, ...(bill ? { base: bill.updatedAt } : {}) });
+    opts.onSaving!({ id: shown.id, bill: shown, done, input: body, ...(receipt ? { photo: receipt } : {}), ...(bill ? { base: bill.updatedAt, from: opts.retry?.from ?? before! } : {}) });
     dialog.close("saved");
   }
 
@@ -896,9 +907,26 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
   const meta = bill?.createdBy ? h("div", { class: "md-typescale-body-small muted", dataset: { testid: "bill-created-by" } },
     bill.createdBy === "recurring" ? t("bill.addedAuto") : t("bill.addedBy", { name: whoDid(bill.createdBy, members)! })) : null;
 
+  // Someone else changed it while I did (0.13.0): what is mine and what is theirs, said before anything is saved.
+  const theirs: Record<EditField, (b: Bill) => string> = {
+    amount: (b) => `${t("bill.amount")}: ${formatMoney(b.amount, currency)}`,
+    description: (b) => `${t("bill.what")}: ${b.description}`,
+    date: (b) => `${t("bill.date")}: ${formatDay(b.date, locale(), { weekday: false })}`,
+    category: (b) => `${t("bill.category")}: ${categoryInfo(b.category, customCats).label}`,
+    paidBy: (b) => `${t("bill.paidBy")}: ${b.payers.map((p) => nameOf(p.memberId) ?? "?").join(", ")}`,
+    split: (b) => kind === "payment"
+      ? `${t("bill.to")}: ${nameOf(b.shares[0]?.memberId ?? null) ?? "?"}`
+      : `${t("bill.split")}: ${b.shares.map((s) => `${nameOf(s.memberId) ?? "?"} ${formatMoney(s.amount, currency)}`).join(", ")}`,
+  };
+  const clash = opts.retry?.clash;
+  const clashNote = bill && clash && h("div", { class: "clash-note stack-xs md-typescale-body-medium", role: "status", dataset: { testid: "clash-note" } },
+    h("div", null, t("clash.note")),
+    clash.length > 0 && h("div", null, t("clash.theirs")),
+    clash.length > 0 && h("ul", null, clash.map((f) => h("li", { dataset: { testid: `clash-${f}` } }, theirs[f](bill)))));
+
   const content =
     kind === "payment"
-      ? h("div", { class: "stack" }, h("div", { class: "row wrap" }, paidBy, icon("arrow_forward"), receiver), amount,
+      ? h("div", { class: "stack" }, clashNote, h("div", { class: "row wrap" }, paidBy, icon("arrow_forward"), receiver), amount,
           opts.payment && h("div", { class: "stack-sm" },
             h("md-chip-set", { "aria-label": t("bill.amount") },
               h("md-assist-chip", { label: t("bill.payFull", { amount: formatMoney(opts.payment.amount, currency) }), dataset: { testid: "pay-full" },
@@ -908,6 +936,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
             h("p", { class: "md-typescale-body-small muted" }, t("bill.payPartial"))),
           bill && receivedBox, qrBox, date, description, bill && commentsBox, formError)
       : h("div", { class: "stack" },
+          clashNote,
           !bill && !group.archived && h("div", { class: "row wrap tight-gap" }, scanInput, scanBtn),
           favChips(),
           amount,
@@ -962,7 +991,7 @@ export async function openBillDialog(opts: BillDialogOptions): Promise<boolean> 
   // Comments and favourites save on their own, so they don't count.
   const snapshot = () => JSON.stringify([buildBody(), !!pendingReceipt, removeReceipt, repeat]);
   let opened = "";
-  guardUnsaved(dialog, () => opened !== "" && snapshot() !== opened);
+  guardUnsaved(dialog, () => opened !== "" && (!!opts.retry || snapshot() !== opened)); // a retry has my changes in it from the start
   // Quick add: amount first.
   dialog.addEventListener("opened", () => {
     update(); // md-select values exist only after first render (QR + previews need them)

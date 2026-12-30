@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-24_
+_Last updated: 2026-12-30_
 
 ## Status: v0.12.21 (dependency updates, hono security fixes) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 3dbab3c5)
 
@@ -262,8 +262,15 @@ server errors in Thai (7), confirm on joining (8)~~ (0.12.17), ~~empty bill flag
 | Multi-user simulation (up to 50 people, 500 bills) | ✅ `test/system/multi-user.test.ts`; bigger by hand: `MU_USERS=50 MU_BILLS=10` |
 | Four same-moment problems it found (ISSUES #92–#95) | ✅ |
 
+## v0.13.0 status
+
+| Item | State |
+|------|-------|
+| Import a trip from Splitwise / Share / any CSV with one bill per row | ✅ no migration; a real KittySplit file is still untried (ISSUES #98) |
+| Edit clash keeps what the second person typed (online and offline) | ✅ |
+
 ## Next ideas (backlog)
-- Not picked yet: live FX rates, trip kitty (shared cash pot), import Splitwise/KittySplit CSV, weekly
+- Not picked yet: live FX rates, trip kitty (shared cash pot), weekly
   "you owe" push, quick text entry (AI), bill-dialog
   suggestions, undo for more actions, join-flow tips, staging env, Durable
   Object per trip.

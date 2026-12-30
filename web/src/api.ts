@@ -185,6 +185,8 @@ export const api = {
   deleteMember: (gid: string, mid: string) => req<void>("DELETE", `${g(gid)}/members/${encodeURIComponent(mid)}`),
   /** `clientRef`: retry-safe key (offline queue) — sending the same one again returns the first bill. */
   createBill: (gid: string, bill: BillInput & { clientRef?: string }) => req<{ bill: Bill; replayed?: true }>("POST", `${g(gid)}/bills`, bill),
+  /** Bills from another app's file (0.13.0): all or none of them; a pack sent twice adds nothing twice. */
+  importBills: (gid: string, bills: (BillInput & { clientRef: string })[]) => req<{ created: number }>("POST", `${g(gid)}/import`, { bills }),
   /** `ifUpdatedAt`: only if nobody changed it since → else 409 `stale`. */
   updateBill: (gid: string, bid: string, bill: BillInput & { ifUpdatedAt?: string }) => req<{ bill: Bill }>("PUT", b(gid, bid), bill),
   deleteBill: (gid: string, bid: string) => req<void>("DELETE", b(gid, bid)),

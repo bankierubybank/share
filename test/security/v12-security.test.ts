@@ -55,3 +55,21 @@ describe.skipIf(remote)("favourites + leave: outsiders (local: header identities
     expect(full.text).not.toContain("Rent");
   });
 });
+
+describe("import (0.13.0, any target)", () => {
+  it("another trip's people and oversize packs are refused; text is stored as text", async () => {
+    const a = await makeGroup(["Ann", "Ben"]);
+    const b = await makeGroup(["Cat", "Dan"]);
+    const row = (paidBy: string, ref: string, description = "X") =>
+      ({ description, amount: 200, paidBy, date: "2026-01-02", split: { mode: "equal", members: [paidBy] }, clientRef: ref });
+    const foreign = await api("POST", `/api/groups/${a.gid}/import`, { bills: [row(a.ids.Ann, "ref-aaaa-1"), row(b.ids.Cat, "ref-aaaa-2")] });
+    expect(foreign.status, foreign.text).toBe(400);
+    expect((await api("GET", `/api/groups/${a.gid}`)).json.bills).toHaveLength(0);
+    const big = await api("POST", `/api/groups/${a.gid}/import`, { bills: [row(a.ids.Ann, "ref-aaaa-3", "x".repeat(33 * 1024))] });
+    expect(big.status).toBe(413);
+    const nasty = `'); DROP TABLE bills; -- <img src=x onerror=alert(1)>`;
+    expect((await api("POST", `/api/groups/${a.gid}/import`, { bills: [row(a.ids.Ann, "ref-aaaa-4", nasty)] })).status).toBe(201);
+    expect((await api("GET", `/api/groups/${a.gid}`)).json.bills[0].description).toBe(nasty);
+    expect((await api("POST", `/api/groups/${a.gid}/import`, "bills=1", { "Content-Type": "text/plain" })).status).toBe(415);
+  });
+});

@@ -20,6 +20,7 @@ import { listCategories } from "./db-v11";
 import { pushInBackground, registerV11 } from "./routes-v11";
 import { registerV12, templateView } from "./routes-v12";
 import { copyTrip } from "./db-v12";
+import { registerImport } from "./routes-import";
 
 /** `identity`: verified caller (src/lib/identity.ts), set by src/index.ts; null = unknown → 401 on trip routes. */
 /** `testToken`: the caller is our test automation (no rate limits / trip cap), see isTestToken. */
@@ -28,7 +29,7 @@ export type AppEnv = { Bindings: Env; Variables: { identity: string | null; test
 export type GroupEnv = { Bindings: Env; Variables: { identity: string | null; group: db.Group; me: string | null } };
 type GCtx = Context<GroupEnv>;
 
-export const VERSION = "0.12.21";
+export const VERSION = "0.13.0";
 export const RECEIPT_MAX = 2 * 1024 * 1024;
 const PURGE_DAYS = 30;
 /** Days a deleted trip stays in the bin (v0.10). */
@@ -615,6 +616,7 @@ g.delete("/recurring/:rid", async (c) => {
 
 registerSocial(api, g, { apiError, readJson, summaryOf });
 registerInvites(api, g, { apiError, readJson });
+registerImport(g, { apiError, readJson });
 registerV11(api, g, { apiError, readJson });
 registerV12(g, { apiError, readJson }, async (c) => {
   const [memberIds, categories] = await Promise.all([memberIdSet(c), listCategories(c.env.DB, gidOf(c))]);

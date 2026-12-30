@@ -215,6 +215,13 @@ batches far more (ISSUES #28). Rules:
   `ifUpdatedAt` (server: 409 `stale` if the bill changed). Since 0.12.20 online edits send it too, and `updateBill` checks it
   again inside the write batch (its first statement fails `link_guard`'s CHECK, which rolls the batch back), so two
   saves in the same moment can't both pass.
+- **Lost edits** (0.13.0): a `PendingSave` / queued update also carries `from`, the bill as it was opened. On `stale`,
+  `mergeEdit` (`web/src/merge-edit.ts`) lays what I changed over the bill as it is now, and the form opens with that
+  and a note of what the other person changed in the same fields. Nothing is saved without a look.
+- **Import** (0.13.0): `web/src/import-csv.ts` (pure: file → bills per person, checks) and `web/src/views/import.ts` run in
+  the browser. `POST …/import` (`src/routes-import.ts`, `src/db-import.ts`) checks each bill with `parseBill` and writes a
+  pack in one batch of four statements (`json_each`). `clientRef` per bill makes sending a pack again safe. A cancelled
+  import deletes its trip.
 
 ## Security model
 

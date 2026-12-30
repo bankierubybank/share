@@ -16,6 +16,8 @@ export interface Queued {
   input?: BillInput;
   /** update: the bill's updatedAt it was based on — the server refuses it (409 stale) if someone changed it since. */
   base?: string;
+  /** update (0.13.0): that bill as it was, to tell my changes from someone else's. */
+  from?: Bill;
   /** What the list shows until it syncs (delete: the bill being removed). */
   shown: Bill;
   queuedAt: string;

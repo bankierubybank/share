@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.13.0 — 2026-12-30
+
+- **Import a trip from Splitwise or another CSV file** (home → New trip). The file is read in the browser: pick who you
+  are, give a rate for other currencies, and see what was read before anything is saved. Splitwise files are recognised
+  in any language, and the balances are checked against the file's own "Total balance". Share's own export can be read
+  back too. For any other CSV with one bill per row you say which column is what. Rows that can't be used are listed.
+  - Splitwise's file has only each person's result per bill. With several payers, who paid how much is worked out;
+    balances stay exact.
+  - KittySplit exports Excel, not CSV: save its list of expenses as CSV first. Not tried with a real KittySplit file.
+  - To put the bills into a trip you already have: import, then merge.
+- **Two people editing the same bill**: what the second person typed is no longer lost. The form opens again with their
+  changes laid over the other person's, and shows what the other one changed in the same places. The same for offline
+  edits. If the bill was deleted meanwhile, yours can be added again.
+- A receipt photo is kept when a failed save is opened again.
+- New endpoint `POST /api/groups/:gid/import`. No migration.
+
 ## 0.12.21 — 2026-12-30
 
 - **Dependencies** (Dependabot PR #16): hono 5.0.5, vite 8.4.6, wrangler 4.177.0, the Vitest plugin and Workers types.

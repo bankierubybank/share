@@ -1,6 +1,6 @@
 // What an activity entry says, split out of group.ts (v0.12, #24). `money` formats in the trip's currency.
 import type { Activity } from "../api";
-import { t } from "../i18n";
+import { t, tn } from "../i18n";
 
 export function describeActivity(a: Activity, money: (minor: number) => string): string {
   const d = (a.detail ?? {}) as Record<string, unknown>;
@@ -32,6 +32,7 @@ export function describeActivity(a: Activity, money: (minor: number) => string):
     case "invite.create": return t("act.inviteCreate");
     case "invite.revoke": return t("act.inviteRevoke");
     case "bill.create": return t(d.kind === "payment" ? "act.paymentCreate" : "act.billCreate", dd);
+    case "bill.import": return tn("act.import", Number(d.bills) || 0);
     case "payment.received": return t("act.received", { amount: amt.trim() });
     case "payment.unreceived": return t("act.unreceived", { amount: amt.trim() });
     case "bill.update": return t("act.billUpdate", dd);
