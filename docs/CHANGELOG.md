@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.21 — 2026-12-30
+
+- **Dependencies** (Dependabot PR #16): hono 5.0.5, vite 8.4.6, wrangler 4.177.0, the Vitest plugin and Workers types.
+  hono 5.0.5 has three security fixes. One may matter here: a `HEAD` request to a streaming route (receipt photos) left
+  the download running. The other two are in parts the app doesn't import. No change in the app itself.
+
 ## 0.12.20 — 2026-12-24
 
 Found by simulating many people in one trip (ISSUES #92–#95). Adding bills together was fine: 50 people, 500 bills, nothing
