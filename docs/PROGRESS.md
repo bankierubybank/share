@@ -2,10 +2,10 @@
 
 _Last updated: 2026-12-30_
 
-## Status: v0.12.21 (dependency updates, hono security fixes) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version 3dbab3c5)
+## Status: v0.13.0 (CSV import, edit clashes keep what was typed) live at https://share.bankierubybank.workers.dev (behind Cloudflare Access, version d5f66f8c)
 
-GitHub `ci` 2026-12-30 (PR #17, 2201d28): unit 250, integration 272, system 37, security 122 (+2 prod-only), E2E 685 (+5 skipped) on 5 browsers, rate limit 1 — green.
-Prod 2026-12-30 (3dbab3c5): system 36 (+1 local-only), security 115 (+9 local-only), E2E 243 (+33 skipped; Chromium + iPhone), rate limit 1 — green.
+GitHub `ci` 2026-12-30 (PR #18, 8f6fd2e): unit 287, integration 276, system 37, security 123 (+2 prod-only), E2E 705 (+5 skipped) on 5 browsers, rate limit 1 — green.
+Prod 2026-12-30 (d5f66f8c): system 36 (+1 local-only), security 116 (+9 local-only), E2E 251 (+33 skipped; Chromium + iPhone), rate limit 1 — green.
 CI 2026-12-23 (PR #11, no app change): advisory and migration checks added, docs-only changes skip the tests — all green.
 
 | Area | State |
