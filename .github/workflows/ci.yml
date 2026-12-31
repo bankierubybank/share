@@ -60,11 +60,25 @@ jobs:
           node-version: lts/*
           cache: npm
       - run: npm ci
+      # WebKit needs ~140 MB of Linux packages, and the Ubuntu mirror is sometimes very slow (ISSUES #100). apt checks
+      # every cached file against Ubuntu's signed index and downloads only what is missing or newer.
+      - name: Week (cache key)
+        if: matrix.part == 'webkit' || matrix.part == 'mobile-safari'
+        id: week
+        run: echo "key=$(. /etc/os-release && echo "$VERSION_ID")-$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Linux packages for WebKit (cache)
+        if: matrix.part == 'webkit' || matrix.part == 'mobile-safari'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/apt-debs/*.deb
+          key: apt-webkit-${{ steps.week.outputs.key }}
+          restore-keys: apt-webkit-
       - name: Playwright browsers
         if: matrix.part != 'server' && matrix.part != 'checks'
+        timeout-minutes: 18
         run: |
           case "$PART" in mobile-chrome) b=chromium;; mobile-safari) b=webkit;; *) b=$PART;; esac
-          npx playwright install --with-deps "$b"
+          bash scripts/ci-browsers.sh "$b"
         env:
           PART: ${{ matrix.part }}
       - name: Security advisories (high and critical)

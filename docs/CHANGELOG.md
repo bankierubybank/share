@@ -1,5 +1,10 @@
 # Changelog
 
+## Tooling — 2026-12-31 (no app change, no release)
+
+- `ws` 8.23.4 for the test tools (two high security advisories; the live app doesn't contain it).
+- CI: the Linux packages WebKit needs are cached, with a time limit and a second mirror when the first is slow.
+
 ## 0.13.0 — 2026-12-30
 
 - **Import a trip from Splitwise or another CSV file** (home → New trip). The file is read in the browser: pick who you

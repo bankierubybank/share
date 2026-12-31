@@ -45,6 +45,9 @@
     "jose": "^6.3.1",
     "qrcode": "^1.5.4"
   },
+  "overrides": {
+    "ws": "^8.23.4"
+  },
   "allowScripts": {
     "esbuild@0.28.1": true,
     "esbuild@0.28.2": true,

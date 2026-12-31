@@ -25,6 +25,10 @@ migrations stay, so they must be backwards-compatible). Deploys never run in par
 `checks` runs what used to be manual (2026-12-23): `npm audit --audit-level=high` (a new high or critical advisory fails
 `ci` even if the change didn't cause it: update the package first) and `npm run db:verify`.
 
+**Browsers** come from `scripts/ci-browsers.sh`. WebKit also needs ~140 MB of Linux packages: `ci` keeps them in a weekly
+cache (`apt-webkit-…`; apt still checks each file against Ubuntu's signed index). A try that takes over 5 minutes is
+stopped and repeated without the Azure mirror; the whole step may take 18 minutes at most (ISSUES #100).
+
 **Docs-only changes** (`docs/**`, `*.md`) skip the tests: a push to `main` with only docs doesn't start `ci` (so nor
 `deploy`); on a pull request the tests are skipped when everything in it is docs, or when the newest push added only docs
 on top of a commit whose `local-gate` was green (`scripts/ci-docs-only.sh`; anything unclear runs the tests).

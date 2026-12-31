@@ -47,7 +47,7 @@ jobs:
           node-version: lts/*
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      - run: bash scripts/ci-browsers.sh chromium webkit
 
       - name: Back up prod D1 before migrating
         # Kept in the share-backups R2 bucket, never as a GitHub artifact (it holds people's emails and bills).
